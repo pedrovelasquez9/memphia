@@ -6,7 +6,9 @@ Orca puede usar la configuración de usuario de Claude Code y Codex. Ejecuta `me
 
 ## Conectar
 
-En Windows x64 se probaron los chats nativos de Orca 1.4.312 con un perfil temporal de su servidor local y la versión 1.1.0-rc.2. Codex guardó una regla directa sin pedir confirmación y un chat nuevo recuperó el campo sin que la pregunta lo nombrara. El proyecto de control quedó vacío. En Claude llegó el evento de petición, pero la sesión OAuth había caducado. Sigue pendiente verificar la respuesta de Claude y el traspaso entre ambos clientes dentro de Orca.
+En Windows x64 con Memphia 1.1.0-rc.6, Claude Code guardó una regla directa y Codex recuperó el campo en otro chat sin que la pregunta lo nombrara. También funcionó en Orca. En sentido inverso, Codex guardó una pista sin verificar y Claude la distinguió de la regla obligatoria. Comprueba la activación con `memphia rules`.
+
+En los chats nativos de Orca 1.4.314 usamos perfiles temporales del servidor local. Al usar una base personalizada, tuvimos que pasar **la misma ruta absoluta** de `MEMPHIA_HOME` al servidor MCP de Codex que a los hooks y a la terminal. Si ves una regla en la terminal y el chat no la encuentra, comprueba el repositorio y la carpeta de datos de cada proceso. En Codex, revisa la variable en la sección `[mcp_servers.memphia.env]` del perfil activo. Reinicia el chat después de cambiarla. Con la carpeta predeterminada puedes dejar la variable sin definir.
 
 Comprueba el proyecto con `memphia status` y la regla con `memphia rules`. La activación automática requiere un evento de petición compatible y una llamada correspondiente del agente. Si Orca indica que la sesión ha caducado, renueva el acceso de la cuenta afectada antes de repetir la prueba.
 

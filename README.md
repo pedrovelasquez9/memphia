@@ -84,7 +84,7 @@ See the [Orca guide](docs/ORCA.md) for multiple profiles. In Codex, start the fu
 
 The 1.1.0-rc.6 workflow tests one npm archive on all five platforms, including fresh installation, reuse of an existing local profile and the English and Spanish rule examples. The tests use temporary profiles and simulated prompt events to verify persistence, repository isolation and removal.
 
-In live Windows x64 tests with version 1.1.0-rc.2, Codex retrieved a rule saved by Claude Code and saved a new rule without extra confirmation. In Orca, separate Codex chats saved and retrieved a rule. Claude sign-in failed in Orca, so the handoff between clients there is still unverified.
+On Windows x64 with Memphia 1.1.0-rc.6, Claude Code saved a direct rule and Codex retrieved the field in another chat without the question naming it. This also worked in Orca. In the reverse direction, Codex saved an unverified hint and Claude distinguished it from the mandatory rule. Check activation with `memphia rules`.
 
 ## Data and limits
 

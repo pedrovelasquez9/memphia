@@ -84,7 +84,7 @@ Consulta la [guía de Orca](docs/ORCA.es.md) si usas varios perfiles. La [refere
 
 En 1.1.0-rc.6 se prueba un único archivo npm en las cinco plataformas, con instalación limpia, reutilización de un perfil local existente y ejemplos de reglas en español e inglés. Las pruebas usan perfiles temporales y eventos simulados para verificar la persistencia, el aislamiento entre repositorios y la retirada.
 
-En sesiones reales de Windows x64 con la versión 1.1.0-rc.2, Codex recuperó una regla de Claude Code y guardó otra sin confirmación adicional. En Orca, dos chats de Codex guardaron y recuperaron una regla. Falló la autenticación de Claude en Orca, por lo que queda pendiente verificar allí el traspaso entre clientes.
+En Windows x64 con Memphia 1.1.0-rc.6, Claude Code guardó una regla directa y Codex recuperó el campo en otro chat sin que la pregunta lo nombrara. También funcionó en Orca. En sentido inverso, Codex guardó una pista sin verificar y Claude la distinguió de la regla obligatoria. Comprueba la activación con `memphia rules`.
 
 Consulta las [pruebas y el diagnóstico de los clientes](docs/CLI.es.md#validación-de-la-candidata).
 

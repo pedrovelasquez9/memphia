@@ -4,7 +4,9 @@
 
 Orca can use the user settings of Claude Code and Codex. Run `memphia setup` and check the connection before adding another server.
 
-On Windows x64, we tested native chats in Orca 1.4.312 using a temporary local server profile and version 1.1.0-rc.2. Codex saved a direct rule without requesting confirmation. A new chat retrieved the field without the question naming it. The control repository stayed empty. Claude emitted the prompt event, but its OAuth session had expired. Claude responses and the handoff between clients inside Orca still need verification.
+On Windows x64 with Memphia 1.1.0-rc.6, Claude Code saved a direct rule and Codex retrieved the field in another chat without the question naming it. This also worked in Orca. In the reverse direction, Codex saved an unverified hint and Claude distinguished it from the mandatory rule. Check activation with `memphia rules`.
+
+We used temporary local server profiles with native chats in Orca 1.4.314. With a custom database, we had to pass **the same absolute path** for `MEMPHIA_HOME` to the Codex MCP server, hooks and terminal. If a rule appears in the terminal but the chat cannot find it, check the repository and data folder for each process. In Codex, check the variable under `[mcp_servers.memphia.env]` in the active profile. Restart the chat after changing it. Leave the variable unset when using the default data folder.
 
 Check the active repository with `memphia status` and the saved rule with `memphia rules`. Automatic activation requires a compatible prompt event and a matching agent call. If Orca reports an expired session, sign back in to the affected account before retrying.
 
