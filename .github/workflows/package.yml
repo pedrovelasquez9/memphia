@@ -37,6 +37,9 @@ jobs:
       - run: rustup toolchain install
       - run: rustup target add ${{ matrix.target }}
       - run: cargo test --workspace --locked --no-fail-fast
+        # Concurrent Git and SQLite processes can exhaust the hook deadline on Windows.
+        env:
+          RUST_TEST_THREADS: ${{ runner.os == 'Windows' && '2' || '4' }}
       - run: node npm/pack.mjs --target ${{ matrix.target }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
