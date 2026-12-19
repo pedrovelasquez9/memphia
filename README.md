@@ -14,13 +14,13 @@ Memphia helps Claude Code and Codex pick up work in a Git repository without ask
 
 You need Git, Node.js 18 or later with npm, and at least one installed client, either Claude Code (with the `claude` command) or Codex. Supported systems are Windows x64, macOS Intel and Apple Silicon, and GNU/Linux with glibc on x64 and ARM64.
 
-Once the candidate is published on npm, install it with the `next` tag. Until then, use the verified archive below.
+Install or update the [Memphia release candidate on npm](https://www.npmjs.com/package/memphia) with the `next` tag.
 
 ```sh
 npx memphia@next setup
 ```
 
-Download `memphia-package` from the successful [Package run](https://github.com/pedrovelasquez9/memphia/actions/workflows/package.yml) for this version on `master`. Sign in to GitHub, extract the ZIP, check the archive against `SHA256SUMS` and run the following command in its directory.
+For offline installation, download `memphia-1.1.0-rc.6.tgz` and `SHA256SUMS` from [GitHub](https://github.com/pedrovelasquez9/memphia/releases/tag/v1.1.0-rc.6). Verify the SHA-256 checksum and run this command in the download folder.
 
 ```sh
 npx --offline --package=./memphia-1.1.0-rc.6.tgz memphia setup

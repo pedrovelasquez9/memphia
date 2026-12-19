@@ -14,13 +14,13 @@ Memphia permite que Claude Code y Codex retomen el trabajo en un repositorio Git
 
 Necesitas Git, Node.js 18 o posterior con npm y al menos un cliente instalado, Claude Code (con el comando `claude`) o Codex. Se admiten Windows x64, macOS Intel y Apple Silicon, y GNU/Linux con glibc en x64 y ARM64.
 
-Cuando la candidata esté disponible en npm, podrás instalarla con la etiqueta `next`. Hasta entonces, usa el archivo verificado que se indica a continuación.
+Instala o actualiza la [versión candidata de Memphia en npm](https://www.npmjs.com/package/memphia) con la etiqueta `next`.
 
 ```sh
 npx memphia@next setup
 ```
 
-Descarga `memphia-package` de la [ejecución de Package](https://github.com/pedrovelasquez9/memphia/actions/workflows/package.yml) de esta versión en `master`. Inicia sesión en GitHub, extrae el ZIP, comprueba el archivo con `SHA256SUMS` y ejecuta este comando desde esa carpeta.
+Para instalar sin conexión, descarga `memphia-1.1.0-rc.6.tgz` y `SHA256SUMS` desde [GitHub](https://github.com/pedrovelasquez9/memphia/releases/tag/v1.1.0-rc.6). Comprueba la suma SHA-256 del archivo y ejecuta este comando en la carpeta de descarga.
 
 ```sh
 npx --offline --package=./memphia-1.1.0-rc.6.tgz memphia setup
