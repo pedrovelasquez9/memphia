@@ -11,6 +11,14 @@ const read = (file) => readFileSync(resolve(here, file), "utf8");
 const platforms = ["darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64", "win32-x64"];
 const binary = (id) => `bin/${id}/memphia${id.startsWith("win32") ? ".exe" : ""}`;
 
+// The npm page joins both READMEs. Its links must be absolute and it shows no local images.
+export function readme() {
+  return ["../README.md", "../README.es.md"].map((file) => read(file).replaceAll("\r\n", "\n")
+    .replace(/<img [^>]+>/, "")
+    .replace(/\]\((?!https?:)([^)]+)\)/g, "](https://github.com/pedrovelasquez9/memphia/blob/master/$1)"))
+    .join("\n---\n\n");
+}
+
 export function checkBinary(id, bytes) {
   const [os, arch] = id.split("-");
   assert(platforms.includes(id), id);
@@ -53,8 +61,7 @@ export function audit(file, local = false) {
   for (const key of ["scripts", "dependencies", "optionalDependencies", "bundledDependencies", "peerDependencies", "private"]) {
     assert(!(key in manifest), key);
   }
-  for (const name of ["LICENSE", "memphia.js", "README.md"]) {
-    const source = read(name === "LICENSE" ? "../LICENSE" : name);
+  for (const [name, source] of [["LICENSE", read("../LICENSE")], ["memphia.js", read("memphia.js")], ["README.md", readme()]]) {
     assert.equal(content(name).toString().replaceAll("\r\n", "\n"), source.replaceAll("\r\n", "\n"));
   }
   const notices = content("THIRD-PARTY.txt").toString();

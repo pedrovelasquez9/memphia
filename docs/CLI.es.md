@@ -2,7 +2,7 @@
 
 [Inicio](../README.es.md) · [Orca](ORCA.es.md)
 
-Sigue la [guía de instalación con npm](../README.es.md#instalar-con-npm) y abre una terminal nueva. Ejecuta estos comandos dentro del repositorio.
+Sigue la [guía de instalación con npm](../README.es.md#instalar) y abre una terminal nueva. Ejecuta estos comandos dentro del repositorio.
 
 ## Instalación
 
@@ -27,8 +27,8 @@ Los agentes pueden usar `remember`, `checkpoint`, `recall`, `search`, `resume` y
 
 | Comando | Resultado |
 | --- | --- |
-| `memphia status` | Muestra proyecto, rama, exclusión, recuentos y vías de entrega posibles. Comprueba el cliente instalado con `memphia doctor`. |
-| `memphia rules` | Lista las reglas activas con origen, revisión, motivo y vigencia de la evidencia. |
+| `memphia status` | Resume si está activo y cuántas reglas, pistas, tareas y propuestas hay. Con `--json` añade proyecto, rama y vías de entrega. Comprueba el cliente instalado con `memphia doctor`. |
+| `memphia rules` | Lista las reglas activas con revisión, ámbito, origen y motivo. Avisa si hay que revisar la evidencia. Con `--json` muestra todos los datos. |
 | `memphia tasks` | Lista las tareas vigentes del árbol de trabajo, primero las de la rama actual. |
 | `memphia pending` | Muestra propuestas y pistas importadas aisladas. |
 | `memphia history --id 3` | Permite localizar la revisión activa y su versión de partida. |
@@ -42,7 +42,7 @@ Los agentes pueden usar `remember`, `checkpoint`, `recall`, `search`, `resume` y
 
 ## Validación de la candidata
 
-**Paquete npm.** La validación de 1.1.0-rc.6 incluye la instalación con el archivo local mediante npm exec, el comando que usa npx, y comprueba los ejemplos del README en español e inglés con eventos simulados. En 1.1.0-rc.3 se verificó el mismo archivo en Windows x64, GNU/Linux con glibc (x64 y ARM64) y macOS (Intel y Apple Silicon). En cada sistema se probó la instalación limpia sin conexión y la actualización desde 1.0.0 con perfiles temporales. Se comprobaron la conservación de datos, la captura con un evento simulado, la recuperación de una tarea, el aislamiento entre repositorios, la pausa y la retirada. Para comprobar tu instalación sigue el [ejemplo del README](../README.es.md#probar-la-memoria-en-dos-chats).
+**Paquete npm.** La validación de 1.1.0-rc.6 incluye la instalación con el archivo local mediante npm exec, el comando que usa npx, y comprueba los ejemplos del README en español e inglés con eventos simulados. En 1.1.0-rc.3 se verificó el mismo archivo en Windows x64, GNU/Linux con glibc (x64 y ARM64) y macOS (Intel y Apple Silicon). En cada sistema se probó la instalación limpia sin conexión y la actualización desde 1.0.0 con perfiles temporales. Se comprobaron la conservación de datos, la captura con un evento simulado, la recuperación de una tarea, el aislamiento entre repositorios, la pausa y la retirada. Para comprobar tu instalación sigue el [ejemplo del README](../README.es.md#comprobar-que-funciona).
 
 **Sesiones reales.** Prueba del 19 de diciembre de 2026 con 1.1.0-rc.2 en Windows x64, perfiles temporales, hooks activos y dos sesiones iniciales por cliente y una sesión adicional de Codex tras el ajuste. Las peticiones no mencionaban Memphia ni pedían guardar nada.
 
@@ -50,9 +50,11 @@ Los agentes pueden usar `remember`, `checkpoint`, `recall`, `search`, `resume` y
 | --- | --- | --- |
 | Claude Code 2.1.351 con MCP y hooks, modelo claude-fable-5-2 | Regla directa sobre `selNube47`, sin confirmación adicional | En una segunda sesión identificó los dos campos después de la repetición local |
 | Codex 0.178.0-alpha.5 con MCP y hooks aceptados, modelo gpt-6.3-astra en la instalación completa | Llamó a `remember` para `selRio83`. Memphia detectó un falso conflicto. La repetición local pasó tras el ajuste. En una nueva sesión real guardó la regla para `selLago62` | Respondió `selNube47` sin recibir el nombre en la pregunta |
-| Orca 1.4.312, chats nativos del servidor local | Codex guardó una regla directa. Claude emitió el hook pero falló la autenticación | Otro chat de Codex recuperó el campo. [Detalle del ensayo](ORCA.es.md#conectar) |
+| Orca 1.4.312, chats nativos del servidor local | Codex guardó una regla directa. Claude emitió el hook pero falló la autenticación | Otro chat de Codex recuperó el campo. [Detalle del ensayo](ORCA.es.md#carpetas-de-datos-propias-y-pruebas) |
 
-**Configuración de Codex.** Vuelve a ejecutar `setup` con el binario actualizado. Abre Codex desde el repositorio y comprueba `/hooks` y `/mcp`. En el perfil temporal se verificaron los cuatro hooks y siete herramientas en el repositorio activo, ninguna en el excluido. En esta versión de Codex, el inventario sin hilo podía iniciar el servidor en `CODEX_HOME`. Ahora el bloque MCP de Memphia usa `cwd = '.'` para tomar el directorio de arranque. Evita fijar la ruta de un repositorio en la configuración global. Al cambiar de proyecto abre una sesión nueva desde la carpeta correcta.
+**Configuración de Codex.** Vuelve a ejecutar `setup` con el binario actualizado. Comprueba `/hooks` y `/mcp`. En el perfil temporal se verificaron los cuatro hooks y siete herramientas en el repositorio activo, ninguna en el excluido. Desde 1.1.0-rc.7 el bloque MCP de Memphia no define `cwd`, y Codex inicia el servidor en la carpeta de cada chat. Las versiones rc.2 a rc.6 usaban `cwd = '.'`, que Codex resuelve desde su propio proceso. Con `codex -C` o con chats de varios proyectos en un mismo proceso, el servidor podía trabajar en otro repositorio y rechazar la regla con `invalid_or_expired_capture`. `memphia doctor` detecta el bloque anterior y `memphia setup` lo corrige. No hace falta volver a aceptar los hooks. Evita fijar la ruta de un repositorio en la configuración global.
+
+**Aceptación de los hooks de Codex.** Codex omite en silencio los hooks que no has aceptado en `/hooks`, y entonces tus reglas solo se guardan como pistas. `memphia setup` y `memphia doctor` leen el estado que Codex guarda en `config.toml` y avisan si falta la aceptación, si un hook está desactivado o si su definición ha cambiado desde que lo aceptaste. Memphia nunca los acepta por ti. La comparación sigue el formato de Codex 0.178 y 0.179. Si una versión posterior lo cambia, el aviso puede aparecer aunque los hooks estén aceptados. Confírmalo en `/hooks`.
 
 **Si el modelo no puede invocar herramientas**, revisa el error del cliente además de `memphia doctor`. En la primera sesión, el ejecutable auxiliar de Codex de `.sandbox-bin` procesó los hooks pero no encontró `codex-code-mode-host.exe`. Se usó la instalación completa de la misma versión en la segunda sesión.
 
@@ -71,7 +73,7 @@ En un repositorio abierto directamente, prueba a escribir lo siguiente en un sol
 Con un evento de entrada compatible, el agente recibe una referencia de cinco minutos. Llama a `remember` por cada frase, sin editar archivos ni pedirte confirmación. Si faltan frases al terminar y el cliente admite el evento de cierre, Memphia envía como máximo un recordatorio al agente. Si este omite la llamada, la frase queda sin guardar. En otra sesión puedes comprobarlo con `memphia search SQLite` y consultar el historial del ID obtenido. `memphia memories` enumera las pistas.
 
 - Memphia reconoce frases independientes de proyecto en español o inglés que empiezan, por ejemplo, por «Nunca», «Siempre», «Preferimos», «Hemos decidido» o «Los componentes nuevos deben». El reconocimiento es conservador. Las citas, condiciones, ámbitos dudosos y peticiones temporales pueden impedir la captura de todo el turno. Si una posible sustitución es ambigua, se conserva la versión vigente y se excluye la candidata. Esto puede descartar instrucciones independientes.
-- El hook necesita `session_id` y uno de `prompt_id` o `turn_id`. En Orca depende del cliente subyacente. Sin identificación fiable del turno, el agente solo puede guardar automáticamente pistas sin verificar. Estas nunca adquieren fuerza de regla. `memphia doctor` explica este límite.
+- El hook necesita `session_id` y uno de `prompt_id` o `turn_id`. En Orca depende del cliente subyacente. Sin identificación fiable del turno, el agente solo puede guardar automáticamente pistas sin verificar. Estas nunca adquieren fuerza de regla.
 - Para omitir un turno, di «no guardes esto». Para excluir el repositorio usa `memphia off`. Evita incluir secretos. La detección de lenguaje natural es limitada.
 - En la CLI, `memphia remember --session SESIÓN --turn TURNO --capture REFERENCIA -- "FRASE"` usa la misma validación que MCP con `session`, `turn`, `capture` y `text`. Solo se acepta la frase observada en ese turno, repositorio y worktree. El siguiente turno cierra la referencia. Repetir la llamada válida devuelve el mismo ID. El agente no puede elegir la prioridad ni ampliar el ámbito.
 - Desde el esquema 11 se conservan huellas de las frases pendientes. Al procesar nuevas peticiones se purgan las huellas caducadas y, pasado un día adicional, las referencias antiguas para evitar reactivaciones. El bloqueo de un turno excluido se levanta con la siguiente petición de esa sesión. La revisión guarda la frase aceptada y su origen. El hook no archiva la conversación completa.
@@ -179,4 +181,6 @@ En MCP, usa `path` o `shell` de forma excluyente y añade `id` para `explain`. E
 
 Los eventos ordinarios y el bloque de reglas tienen un máximo de 2.400 bytes y 600 tokens estimados a razón de tres bytes por token. El inicio de sesión y `recall` admiten hasta 4.200 bytes en total, con hasta 2.400 para pistas. Si no cabe una regla obligatoria, se indica cuántas faltan y se omiten recomendaciones y pistas. Cuando cambia la evidencia, la retirada se comunica en ese worktree. Los demás comprueban sus propios archivos.
 
-**Prueba de RC6 en Windows x64.** Claude Code guardó una regla directa y otro chat de Codex la recuperó con `recall`. La prueba se repitió en [Orca 1.4.314](ORCA.es.md#conectar). Al escribir desde Codex sin un turno verificado se guardó una pista. Claude identificó en su respuesta la diferencia entre la regla y la pista. El repositorio de control no recibió los campos. Sigue pendiente verificar la escritura directa de Codex con los hooks aceptados en el perfil habitual, las sesiones reales fuera de Windows y el piloto de dos semanas.
+**Prueba de RC6 en Windows x64.** Claude Code guardó una regla directa y otro chat de Codex la recuperó con `recall`. La prueba se repitió en [Orca 1.4.314](ORCA.es.md#carpetas-de-datos-propias-y-pruebas). Al escribir desde Codex sin un turno verificado se guardó una pista. Claude identificó en su respuesta la diferencia entre la regla y la pista. El repositorio de control no recibió los campos.
+
+**Prueba de RC7 en Windows x64.** Con los hooks aceptados en el perfil habitual y una base aislada, Codex 0.179.0-alpha.5.1 guardó una regla directa. Otro chat de Codex y uno de Claude Code la recuperaron sin que la pregunta nombrara el campo, y ninguno de los dos la encontró en el repositorio de control. Los chats nativos de Codex en Orca 1.4.314 también guardaron una regla y la recuperaron. El servidor MCP era RC7 y los hooks seguían siendo los de RC6, cuyo código no ha cambiado. Siguen pendientes las sesiones reales fuera de Windows y el piloto de dos semanas.

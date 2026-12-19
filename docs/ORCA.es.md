@@ -6,12 +6,6 @@ Orca puede usar la configuración de usuario de Claude Code y Codex. Ejecuta `me
 
 ## Conectar
 
-En Windows x64 con Memphia 1.1.0-rc.6, Claude Code guardó una regla directa y Codex recuperó el campo en otro chat sin que la pregunta lo nombrara. También funcionó en Orca. En sentido inverso, Codex guardó una pista sin verificar y Claude la distinguió de la regla obligatoria. Comprueba la activación con `memphia rules`.
-
-En los chats nativos de Orca 1.4.314 usamos perfiles temporales del servidor local. Al usar una base personalizada, tuvimos que pasar **la misma ruta absoluta** de `MEMPHIA_HOME` al servidor MCP de Codex que a los hooks y a la terminal. Si ves una regla en la terminal y el chat no la encuentra, comprueba el repositorio y la carpeta de datos de cada proceso. En Codex, revisa la variable en la sección `[mcp_servers.memphia.env]` del perfil activo. Reinicia el chat después de cambiarla. Con la carpeta predeterminada puedes dejar la variable sin definir.
-
-Comprueba el proyecto con `memphia status` y la regla con `memphia rules`. La activación automática requiere un evento de petición compatible y una llamada correspondiente del agente. Si Orca indica que la sesión ha caducado, renueva el acceso de la cuenta afectada antes de repetir la prueba.
-
 1. Instala Memphia según el [inicio](../README.es.md) y acepta los hooks de Codex con `/hooks`.
 2. Abre una sesión nueva en Orca. Comprueba con `/mcp` que aparece un único servidor `memphia`.
 
@@ -42,6 +36,14 @@ Orca guarda sus propios hooks en el mismo archivo que Memphia usa en Codex. Si u
 3. Abre el otro agente o cuenta en el mismo worktree y pídele que continúe. El agente debe volver a consultar el contexto tras una compactación.
 
 Los worktrees comparten los recuerdos y cada uno tiene sus tareas.
+
+## Carpetas de datos propias y pruebas
+
+En Windows x64 con Memphia 1.1.0-rc.6, Claude Code guardó una regla directa y Codex recuperó el campo en otro chat sin que la pregunta lo nombrara. También funcionó en Orca. Con 1.1.0-rc.7 y los hooks de Codex aceptados también funciona en sentido inverso: Codex guardó la regla y Claude Code la recuperó. En Orca, un chat de Codex la guardó y otro la recuperó. Comprueba la activación con `memphia rules`.
+
+En los chats nativos de Orca 1.4.314 usamos perfiles temporales del servidor local. Al usar una base personalizada, tuvimos que pasar **la misma ruta absoluta** de `MEMPHIA_HOME` al servidor MCP de Codex que a los hooks y a la terminal. Si ves una regla en la terminal y el chat no la encuentra, comprueba el repositorio y la carpeta de datos de cada proceso. En Codex, revisa la variable en la sección `[mcp_servers.memphia.env]` del perfil activo. Reinicia el chat después de cambiarla. Con la carpeta predeterminada puedes dejar la variable sin definir.
+
+Comprueba el proyecto con `memphia status` y la regla con `memphia rules`. La activación automática requiere un evento de petición compatible y una llamada correspondiente del agente. Si Orca indica que la sesión ha caducado, renueva el acceso de la cuenta afectada antes de repetir la prueba.
 
 ## Privacidad
 

@@ -135,8 +135,7 @@ fn installs_updates_and_restores() {
     assert!(config.starts_with(CODEX_CONFIG) && !config.contains("[[hooks."));
     assert_eq!(config.matches("approval_mode = 'approve'").count(), 6);
     assert!(!config.contains("propose"));
-    assert!(config.contains("args = ['mcp']\ncwd = '.'\n"));
-    assert_eq!(config.matches("cwd =").count(), 1);
+    assert!(!config.contains("cwd ="));
     let hooks = clients.value("codex/hooks.json");
     let start = &hooks["hooks"]["SessionStart"];
     assert_eq!(start[0]["hooks"][0]["command"], "orca-hook.cmd");
@@ -178,7 +177,7 @@ fn upgrades_codex_without_pinning_the_installation_repository() {
     clients.registered(&clients.command());
     let updated = clients.read("codex/config.toml");
     let hooks = clients.read("codex/hooks.json");
-    let legacy = updated.replace("cwd = '.'\n", "");
+    let legacy = updated.replace("args = ['mcp']\n", "args = ['mcp']\ncwd = '.'\n");
     assert_ne!(legacy, updated);
     clients.write("codex/config.toml", &legacy);
     clients.doctor(1);
@@ -431,7 +430,8 @@ fn doctor_names_the_fix() {
         !healthy.contains('✗') && healthy.contains("El servidor responde"),
         "{healthy}"
     );
-    assert!(healthy.contains("sin recuerdos") && healthy.contains("/hooks"));
+    assert!(healthy.contains("sin recuerdos"));
+    assert!(healthy.contains("· Codex · acepta los hooks de memphia con /hooks"));
     clients.lab.run(&["remember", "Uno"], "", 0);
     assert!(clients.doctor(0).contains("recuerdos: 1"));
 

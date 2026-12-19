@@ -4,12 +4,6 @@
 
 Orca can use the user settings of Claude Code and Codex. Run `memphia setup` and check the connection before adding another server.
 
-On Windows x64 with Memphia 1.1.0-rc.6, Claude Code saved a direct rule and Codex retrieved the field in another chat without the question naming it. This also worked in Orca. In the reverse direction, Codex saved an unverified hint and Claude distinguished it from the mandatory rule. Check activation with `memphia rules`.
-
-We used temporary local server profiles with native chats in Orca 1.4.314. With a custom database, we had to pass **the same absolute path** for `MEMPHIA_HOME` to the Codex MCP server, hooks and terminal. If a rule appears in the terminal but the chat cannot find it, check the repository and data folder for each process. In Codex, check the variable under `[mcp_servers.memphia.env]` in the active profile. Restart the chat after changing it. Leave the variable unset when using the default data folder.
-
-Check the active repository with `memphia status` and the saved rule with `memphia rules`. Automatic activation requires a compatible prompt event and a matching agent call. If Orca reports an expired session, sign back in to the affected account before retrying.
-
 ## Connect
 
 1. Install Memphia as described in the [README](../README.md) and accept the Codex hooks with `/hooks`.
@@ -42,6 +36,14 @@ Orca keeps its own hooks in the same file that Memphia uses for Codex. If an Orc
 3. Open the other agent or account in the same worktree and ask it to continue. The agent should request context again after compaction.
 
 Worktrees share memories and each one has its own tasks.
+
+## Custom data folders and tests
+
+On Windows x64 with Memphia 1.1.0-rc.6, Claude Code saved a direct rule and Codex retrieved the field in another chat without the question naming it. This also worked in Orca. With 1.1.0-rc.7 and the Codex hooks accepted, the reverse direction works too: Codex saved the rule and Claude Code retrieved it. In Orca, one Codex chat saved it and another retrieved it. Check activation with `memphia rules`.
+
+We used temporary local server profiles with native chats in Orca 1.4.314. With a custom database, we had to pass **the same absolute path** for `MEMPHIA_HOME` to the Codex MCP server, hooks and terminal. If a rule appears in the terminal but the chat cannot find it, check the repository and data folder for each process. In Codex, check the variable under `[mcp_servers.memphia.env]` in the active profile. Restart the chat after changing it. Leave the variable unset when using the default data folder.
+
+Check the active repository with `memphia status` and the saved rule with `memphia rules`. Automatic activation requires a compatible prompt event and a matching agent call. If Orca reports an expired session, sign back in to the affected account before retrying.
 
 ## Privacy
 

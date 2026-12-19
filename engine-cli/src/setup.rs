@@ -29,7 +29,7 @@ pub struct Client {
     uninstall: fn(&Installation) -> Result<()>,
     pub check: fn(&Installation) -> Result<()>,
     saved_home: fn() -> Result<Option<Option<String>>>,
-    pub reminder: fn() -> &'static str,
+    pub reminder: fn(&Installation) -> &'static str,
 }
 pub const CLIENTS: [Client; 2] = [
     Client {
@@ -39,7 +39,7 @@ pub const CLIENTS: [Client; 2] = [
         uninstall: claude_setup::uninstall,
         check: claude_setup::check,
         saved_home: claude_setup::saved_home,
-        reminder: || "",
+        reminder: |_| "",
     },
     Client {
         name: "Codex",
@@ -48,12 +48,7 @@ pub const CLIENTS: [Client; 2] = [
         uninstall: codex_setup::uninstall,
         check: codex_setup::check,
         saved_home: codex_setup::saved_home,
-        reminder: || {
-            say!(
-                " · accept the memphia hooks once with /hooks",
-                " · acepta los hooks de memphia una vez con /hooks"
-            )
-        },
+        reminder: codex_setup::reminder,
     },
 ];
 
@@ -120,7 +115,7 @@ pub fn run(arguments: &Setup, json: bool) -> Result<(String, bool)> {
     let mut steps = vec![];
     for client in &clients {
         let outcome = (client.install)(&installation);
-        steps.push((client.name, (client.reminder)(), outcome));
+        steps.push((client.name, (client.reminder)(&installation), outcome));
     }
     let mut pending = None;
     if !arguments.no_path {
@@ -141,8 +136,8 @@ pub fn run(arguments: &Setup, json: bool) -> Result<(String, bool)> {
     if done {
         lines.push(
             say!(
-                "Done. Open a new session in any repository.",
-                "Listo. Abre una sesión nueva en cualquier repositorio."
+                "Done. Open a new session in any repository. To check the installation: memphia doctor",
+                "Listo. Abre una sesión nueva en cualquier repositorio. Para comprobar la instalación: memphia doctor"
             )
             .into(),
         );

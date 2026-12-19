@@ -29,6 +29,19 @@ fn undo_is_versioned_and_reindexes_without_erasing_history() {
     assert_eq!(rows[1]["state"], "superseded");
     assert_eq!(lab.json(&["rules"])[0]["body"], "SQLite");
     assert_eq!(lab.json(&["status"])["rules"], 1);
+    let shown = |args: &[&str]| String::from_utf8(lab.run(args, "", 0).stdout).unwrap();
+    assert!(shown(&["status"]).contains("Reglas activas: 1 → memphia rules"));
+    let rules = shown(&["rules"]);
+    assert!(
+        rules.starts_with("#1 r3 [") && rules.contains("] SQLite · origen: undo:1"),
+        "{rules}"
+    );
+    assert!(
+        String::from_utf8(lab.command(&["doctor"]).output().unwrap().stdout)
+            .unwrap()
+            .contains("reglas: 1 · recuerdos: 0")
+    );
+    assert!(shown(&["conflicts"]).contains("Sin discrepancias"));
     lab.run(&["undo", "--id", "1", "--expected-version", "2"], "", 1);
 }
 

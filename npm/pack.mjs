@@ -15,6 +15,7 @@ import {
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readme } from "./audit.mjs";
 
 // Folder names follow process.platform and process.arch, which the launcher uses.
 const PLATFORMS = {
@@ -61,7 +62,7 @@ for (const name of platforms) {
   if (!name.startsWith("win32")) chmodSync(join(programs, name, "memphia"), 0o755);
 }
 cpSync(join(here, "memphia.js"), join(build, "memphia.js"));
-cpSync(join(here, "README.md"), join(build, "README.md"));
+writeFileSync(join(build, "README.md"), readme());
 cpSync(join(root, "LICENSE"), join(build, "LICENSE"));
 
 // A package for several systems carries the notices of the dependencies of all of them.

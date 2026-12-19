@@ -21,6 +21,7 @@ mod repo;
 mod revisions;
 mod search;
 mod setup;
+mod sha256;
 mod store;
 mod tasks;
 mod workflow;
@@ -37,6 +38,7 @@ const POLICY_VERSION: u8 = 2;
 #[derive(Parser)]
 #[command(name = "memphia", version)]
 struct Cli {
+    /// Print JSON for scripts
     #[arg(long, global = true)]
     json: bool,
     #[command(subcommand)]
@@ -94,7 +96,7 @@ enum Action {
     Rules,
     /// List current tasks
     Tasks,
-    /// Inspect quarantined items
+    /// List proposals and imported hints to review
     Pending,
     /// Undo a revision
     Undo {

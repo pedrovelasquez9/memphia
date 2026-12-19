@@ -4,8 +4,13 @@ use crate::{
     client_hooks::{Hook, Installation, SharedFile, TIMEOUT, TOOLS, find_program},
     json_edit::Document,
     repo::user_folder,
+    sha256,
 };
-use std::{env, path::PathBuf};
+use serde_json::json;
+use std::{
+    env,
+    path::{Path, PathBuf},
+};
 
 const BEGIN: &str = "# memphia:begin\n";
 const END: &str = "# memphia:end\n";
@@ -43,11 +48,10 @@ fn quoted(value: &str) -> String {
 
 fn block(memphia: &Installation, with_hooks: bool) -> String {
     let executable = quoted(&memphia.executable);
-    // Without cwd Codex can start the server in CODEX_HOME. Keep this relative:
-    // setup runs once for all repositories, often outside any worktree.
-    let mut block = format!(
-        "{BEGIN}[mcp_servers.memphia]\ncommand = {executable}\nargs = ['mcp']\ncwd = '.'\n"
-    );
+    // No cwd: Codex then starts the server in the folder of each chat. A relative one
+    // resolves from its own process, which one app shares between projects.
+    let mut block =
+        format!("{BEGIN}[mcp_servers.memphia]\ncommand = {executable}\nargs = ['mcp']\n");
     if let Some(home) = &memphia.home {
         block.push_str(&format!("env = {{ MEMPHIA_HOME = {} }}\n", quoted(home)));
     }
@@ -300,6 +304,91 @@ pub fn check(memphia: &Installation) -> Result<()> {
     Ok(())
 }
 
+/// `SessionStart` as `session_start`, the name that Codex uses in its saved state.
+fn state_name(event: &str) -> String {
+    let mut name = String::new();
+    for letter in event.chars() {
+        if letter.is_uppercase() && !name.is_empty() {
+            name.push('_');
+        }
+        name.push(letter.to_ascii_lowercase());
+    }
+    name
+}
+/// The fingerprint that Codex saves when the person accepts a hook: its definition as sorted JSON.
+fn accepted_hash(event: &str, matcher: Option<&str>, command: &str) -> String {
+    let mut hook = json!({
+        "event_name": state_name(event),
+        "hooks": [{"async":false,"command":command,"timeout":TIMEOUT,"type":"command"}],
+    });
+    if let Some(matcher) = matcher {
+        hook["matcher"] = json!(matcher);
+    }
+    format!("sha256:{}", sha256::hex(hook.to_string().as_bytes()))
+}
+/// Whether config.toml keeps this hook enabled and accepted with its current definition.
+fn accepted(config: &str, source: &Path, event: &str, group: usize, hash: &str) -> bool {
+    let position = format!(":{}:{group}:0", state_name(event));
+    tables(config).iter().any(|table| {
+        let mut lines = table.lines().map(str::trim);
+        let key = lines
+            .next()
+            .and_then(|line| line.strip_prefix("[hooks.state."))
+            .and_then(|line| line.strip_suffix(']'));
+        let Some(key) = key else { return false };
+        let key = match key.strip_prefix('\'') {
+            Some(literal) => literal.trim_end_matches('\'').to_owned(),
+            None => serde_json::from_str(key).unwrap_or_default(),
+        };
+        // The same file appears with both kinds of slashes, or through a link.
+        let same_file = key
+            .strip_suffix(&position)
+            .and_then(|path| Path::new(path).canonicalize().ok())
+            .is_some_and(|path| path == source);
+        let lines: Vec<_> = lines.collect();
+        same_file
+            && lines.contains(&format!("trusted_hash = \"{hash}\"").as_str())
+            && !lines.contains(&"enabled = false")
+    })
+}
+/// Codex silently skips the hooks that the person has not accepted. This only reads its state.
+fn hooks_accepted(memphia: &Installation) -> Result<bool> {
+    let files = Files::open()?;
+    let config = files.saved_config();
+    let document = match &files.hooks.current {
+        Some(_) => Some(files.hooks.document()?),
+        None => None,
+    };
+    let command = command(memphia);
+    for (event, matcher) in HOOKS {
+        let (source, group) = match &document {
+            Some(document) => (&files.hooks, memphia.position(document, event)?),
+            None => {
+                let header = format!("[[hooks.{event}]]");
+                let groups = tables(&config)
+                    .into_iter()
+                    .filter(|table| table.trim_start().starts_with(&header))
+                    .position(|table| table.contains(&memphia.marker()));
+                (&files.config, groups)
+            }
+        };
+        let hash = accepted_hash(event, matcher, &command);
+        if !group.is_some_and(|group| accepted(&config, source.path(), event, group, &hash)) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+pub fn reminder(memphia: &Installation) -> &'static str {
+    if hooks_accepted(memphia).unwrap_or(false) {
+        return "";
+    }
+    say!(
+        " · accept the memphia hooks with /hooks. Until then Codex skips them and saves your rules only as hints",
+        " · acepta los hooks de memphia con /hooks. Hasta entonces Codex los omite y guarda tus reglas solo como pistas"
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -316,5 +405,44 @@ mod tests {
         assert_eq!(parts.own, own);
         assert_eq!(split("model = 'x'\n").unwrap().rest, "model = 'x'\n");
         assert!(split(BEGIN).is_err());
+    }
+
+    #[test]
+    fn reads_the_acceptance_that_codex_saves() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("hooks.json");
+        std::fs::write(&file, "{}").unwrap();
+        let source = file.canonicalize().unwrap();
+        // Reported by Codex 0.179.0-alpha.5.1 for these two hooks.
+        let command = "& \"C:/Users/me/.memphia/bin/memphia.exe\" claude-hook";
+        let stop = "sha256:74d920ca2ec2ae48313c2924b34e14a3771950096a6336db117e55edb45ff4b3";
+        let edit = "sha256:46c8889ff108a3c5d2cf77e675478508be00191e26a6ecb012cf46fbb0c7c81d";
+        assert_eq!(accepted_hash("Stop", None, command), stop);
+        assert_eq!(
+            accepted_hash("PostToolUse", Some("apply_patch"), command),
+            edit
+        );
+
+        let path = file.to_str().unwrap();
+        let literal = format!("'{path}:stop:1:0'");
+        let basic = format!("\"{}:stop:1:0\"", path.replace('\\', "\\\\"));
+        let saved = |key: &str, lines: &str| {
+            let text = format!("[hooks.state]\n\n[hooks.state.{key}]\n{lines}\n[last]\n");
+            accepted(&text, &source, "Stop", 1, stop)
+        };
+        let trusted = format!("trusted_hash = \"{stop}\"\n");
+        for key in [&literal, &basic] {
+            assert!(saved(key, &format!("enabled = true\n{trusted}")));
+            assert!(saved(key, &trusted));
+            assert!(!saved(key, &format!("enabled = false\n{trusted}")));
+            assert!(!saved(key, "enabled = true\n"));
+            assert!(!saved(key, &format!("trusted_hash = \"{edit}\"\n")));
+        }
+        assert!(!saved(&literal.replace(":1:0", ":0:0"), &trusted));
+        assert!(!saved(
+            &literal.replace("hooks.json", "other.json"),
+            &trusted
+        ));
+        assert!(!accepted("", &source, "Stop", 1, stop));
     }
 }

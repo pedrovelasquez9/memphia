@@ -1,7 +1,7 @@
 {
   "name": "memphia",
   "version": "0.0.0",
-  "description": "Local project memory for Claude Code and Codex, including compatible Orca chats. Keep rules, decisions and unfinished work across sessions.",
+  "description": "Shared project memory for Claude Code, Codex and Orca. Keeps your rules, decisions and unfinished work across chats, on your computer.",
   "author": "Pedro Plasencia (Programación en español)",
   "license": "MIT",
   "repository": {

@@ -155,6 +155,9 @@ pub fn conflicts(store: &Store, json: bool) -> Result<String> {
         lines.push(format!("{date}{target} · {explanation}"));
         entries.push(serde_json::json!({"id":id,"base":base,"reason":reason,"date":date,"explanation":explanation}));
     }
+    if lines.is_empty() {
+        lines.push(say!("No discrepancies.", "Sin discrepancias.").into());
+    }
     Ok(crate::display(
         json,
         serde_json::json!(entries),

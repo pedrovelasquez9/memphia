@@ -256,10 +256,10 @@ pub fn shared(wait: Duration) -> Result<Option<Connection>> {
     Ok(Some(db))
 }
 
-/// How many memories a repository has and whether its folder has moved, without changing anything.
-pub fn look(repo: &Repo) -> Result<(i64, bool)> {
+/// Rules and memories of a repository and whether its folder has moved, without changing anything.
+pub fn look(repo: &Repo) -> Result<(i64, i64, bool)> {
     let Some(path) = existing(Some(repo))? else {
-        return Ok((0, false));
+        return Ok((0, 0, false));
     };
     let db = connect(&path, Access::Read, WAIT)?;
     prepare(&db, &path, Access::Read)?;
@@ -272,15 +272,16 @@ pub fn look(repo: &Repo) -> Result<(i64, bool)> {
         Location::Known(project) => (project, false),
         Location::Moved { project, .. } => (project, true),
         Location::Replaced(project) => (project, false),
-        Location::New => return Ok((0, false)),
+        Location::New => return Ok((0, 0, false)),
         Location::Unlinked(_) => return Err(unlinked().into()),
     };
-    let memories = db.query_row(
-        "SELECT count(*) FROM memory WHERE project_id=?",
+    let (rules, memories) = db.query_row(
+        "SELECT (SELECT count(*) FROM knowledge JOIN knowledge_revision ON knowledge.id=knowledge_id
+            WHERE state='active' AND project_id=?1),(SELECT count(*) FROM memory WHERE project_id=?1)",
         [project],
-        |row| row.get(0),
+        |row| Ok((row.get(0)?, row.get(1)?)),
     )?;
-    Ok((memories, moved))
+    Ok((rules, memories, moved))
 }
 
 fn existing(repo: Option<&Repo>) -> Result<Option<PathBuf>> {

@@ -90,11 +90,15 @@ fn clients(report: &mut Report) {
             Err(error) => Err(error.to_string().into()),
         };
         match outcome {
-            Ok(()) => report.add(
-                State::Good,
-                format!("{}{}", client.name, (client.reminder)()),
-                None,
-            ),
+            Ok(()) => {
+                let reminder = installation.as_ref().map_or("", client.reminder);
+                let state = if reminder.is_empty() {
+                    State::Good
+                } else {
+                    State::Note
+                };
+                report.add(state, format!("{}{reminder}", client.name), None);
+            }
             Err(error) => report.add(
                 State::Bad,
                 format!("{} · {error}", client.name),
@@ -174,24 +178,24 @@ fn project() -> Project {
         );
     }
     match store::look(&repo) {
-        Ok((count, true)) => idle(
+        Ok((rules, count, true)) => idle(
             State::Good,
             &text!(
-                "This repository moved to another folder. Its memory comes back on first use · memories: {count}",
-                "Este repositorio ha cambiado de carpeta. Su memoria vuelve en el primer uso · recuerdos: {count}"
+                "This repository moved to another folder. Its memory comes back on first use · rules: {rules} · memories: {count}",
+                "Este repositorio ha cambiado de carpeta. Su memoria vuelve en el primer uso · reglas: {rules} · recuerdos: {count}"
             ),
         ),
-        Ok((count, false)) => Project {
+        Ok((rules, count, false)) => Project {
             state: State::Good,
-            text: match count {
-                0 => say!(
+            text: match (rules, count) {
+                (0, 0) => say!(
                     "Repository active, no memories yet",
                     "Repositorio activo, sin recuerdos todavía"
                 )
                 .into(),
-                count => text!(
-                    "Repository active · memories: {count}",
-                    "Repositorio activo · recuerdos: {count}"
+                _ => text!(
+                    "Repository active · rules: {rules} · memories: {count}",
+                    "Repositorio activo · reglas: {rules} · recuerdos: {count}"
                 ),
             },
             can_query: true,
@@ -292,10 +296,6 @@ pub fn run(json: bool) -> Result<(String, bool)> {
         Err(error) => report.add(State::Bad, error.to_string(), None),
     }
     database(&mut report);
-    report.add(State::Note, say!(
-        "Direct capture requires an identifiable prompt and a matching remember call. Without a verified turn, only hints are saved.",
-        "La captura directa requiere una petición identificable y una llamada a remember que coincida. Sin turno verificable solo se guardan pistas."
-    ), None);
     clients(&mut report);
     let Project {
         state,
@@ -321,7 +321,14 @@ pub fn run(json: bool) -> Result<(String, bool)> {
             );
         }
     }
-    report.add(State::Note,say!("Configuration checks cannot verify agent behavior. Prompt hooks can match paths and simple commands. Edit events arrive after writing.","El diagnóstico comprueba configuración. Los hooks de petición pueden reconocer rutas y comandos simples. Los de edición llegan después de escribir. No se verifica la actuación del agente."),None);
+    report.add(
+        State::Note,
+        say!(
+            "This checks the installation, not what the model does. To see it work, tell an agent “Always preserve the field selDelta68” in a test repository and run memphia rules",
+            "Esto comprueba la instalación, no lo que hace el modelo. Para verlo en marcha, di a un agente «Siempre conserva el campo selDelta68» en un repositorio de prueba y ejecuta memphia rules"
+        ),
+        None,
+    );
     let lines: Vec<_> = report
         .0
         .iter()

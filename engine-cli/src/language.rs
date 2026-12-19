@@ -123,7 +123,11 @@ const HELP: &[(&str, &str)] = &[
     ),
     ("List active rules", "Listar reglas activas"),
     ("List current tasks", "Listar tareas vigentes"),
-    ("Inspect quarantined items", "Consultar la cuarentena"),
+    (
+        "List proposals and imported hints to review",
+        "Listar propuestas y pistas importadas por revisar",
+    ),
+    ("Print JSON for scripts", "Mostrar JSON para scripts"),
     ("Undo a revision", "Deshacer una revisión"),
     ("Back up all projects", "Copiar todos los proyectos"),
     ("Restore into a new profile", "Restaurar en un perfil nuevo"),

@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { checkBinary, checkFiles } from "./audit.mjs";
+import { checkBinary, checkFiles, readme } from "./audit.mjs";
 
 test("published documentation and package metadata use the current name", () => {
   const root = new URL("../", import.meta.url);
   const { name, bin } = JSON.parse(readFileSync(new URL("npm/package.json", root), "utf8"));
   assert.equal(name, "memphia");
   assert.deepEqual(bin, { memphia: "memphia.js" });
-  for (const file of ["README.md", "README.es.md", "npm/README.md"]) {
-    const text = readFileSync(new URL(file, root), "utf8");
+  assert.doesNotMatch(readme(), /\]\((?!https:)|<img/);
+  for (const file of ["README.md", "README.es.md", "npm"]) {
+    const text = file === "npm" ? readme() : readFileSync(new URL(file, root), "utf8");
     assert.match(text, /Memphia/, file);
     assert(text.includes("npx memphia@next setup"), file);
     for (const [, command] of text.matchAll(/^npx (?:--offline --package=\.\/[^ ]+ )?([^ @\n]+)(?:@[^ ]+)? setup$/gm)) {

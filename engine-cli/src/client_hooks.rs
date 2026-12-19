@@ -36,7 +36,7 @@ impl Installation {
                 .transpose()?,
         })
     }
-    fn marker(&self) -> String {
+    pub fn marker(&self) -> String {
         format!("\"{}\" claude-hook", self.executable)
     }
     pub fn command(&self) -> String {
@@ -55,6 +55,11 @@ impl Installation {
                         .is_some_and(|command| command.contains(&marker))
                 })
         })
+    }
+
+    pub fn position(&self, document: &Document, event: &str) -> Result<Option<usize>> {
+        let entries = document.elements(&["hooks", event])?;
+        Ok(entries.iter().position(|entry| self.owns(entry)))
     }
 
     /// Keeps the position of every entry, because Codex remembers the accepted ones by it.
@@ -134,6 +139,9 @@ impl SharedFile {
             current,
             marked,
         })
+    }
+    pub fn path(&self) -> &Path {
+        &self.path
     }
     pub fn name(&self) -> String {
         files::json_path(&self.path).unwrap_or_default()

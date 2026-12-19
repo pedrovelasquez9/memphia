@@ -139,7 +139,7 @@ try {
     const second = { cwd: repo, session_id: "second", hook_event_name: "SessionStart", source: "startup" };
     assert.match(run(installed, ["claude-hook"], repo, JSON.stringify(second)), /selDelta68/);
     assert.match(mcp(to, "recall", {}), /selDelta68/);
-    assert.equal(JSON.parse(cli("status")).enabled, true);
+    assert.equal(JSON.parse(cli("status", "--json")).result.enabled, true);
     assert.match(cli("rules"), /selDelta68/);
     assert.match(cli("search", "selDelta68"), /selDelta68/);
     assert.match(cli("recall", "--path", "src/forms/product.ts"), /selDelta68/);
