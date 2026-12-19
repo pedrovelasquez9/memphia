@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-labelledby="name">
+  <title id="name">Memphia</title>
+  <circle cx="48" cy="17" r="11" fill="#E59C25"/>
+  <g fill="#098379">
+    <path d="M32 46a16 13 0 0 1 32 0Z"/>
+    <path id="wing" d="M45 51v39C28 86 21 73 21 56L5 45v-8l21 14Zm-19-9L9 31V15h6v13l14 9ZM18 72l4 5-11 9v-8Z"/>
+    <use href="#wing" transform="translate(96 0) scale(-1 1)"/>
+  </g>
+</svg>

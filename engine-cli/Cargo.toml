@@ -1,0 +1,25 @@
+[package]
+name = "memphia"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Local memory for coding agents: rules, decisions and unfinished work shared between Claude Code and Codex sessions"
+default-run = "memphia"
+
+[[bin]]
+name = "memphia"
+path = "src/main.rs"
+
+[dependencies]
+cap-std = "3.4"
+memphia-core = { path = "../engine-core" }
+clap = { version = "4.5", features = ["derive"] }
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+
+tempfile = "3"

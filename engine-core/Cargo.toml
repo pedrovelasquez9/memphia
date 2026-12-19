@@ -1,0 +1,10 @@
+[package]
+name = "memphia-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Pure logic of Memphia: which rules, memories and tasks an agent receives"

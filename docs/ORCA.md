@@ -1,0 +1,46 @@
+# Memphia in Orca
+
+[Home](../README.md) · [Español](ORCA.es.md)
+
+Orca can use the user settings of Claude Code and Codex. Run `memphia setup` and check the connection before adding another server.
+
+On Windows x64, we tested native chats in Orca 1.4.312 using a temporary local server profile and version 1.1.0-rc.2. Codex saved a direct rule without requesting confirmation. A new chat retrieved the field without the question naming it. The control repository stayed empty. Claude emitted the prompt event, but its OAuth session had expired. Claude responses and the handoff between clients inside Orca still need verification.
+
+Check the active repository with `memphia status` and the saved rule with `memphia rules`. Automatic activation requires a compatible prompt event and a matching agent call. If Orca reports an expired session, sign back in to the affected account before retrying.
+
+## Connect
+
+1. Install Memphia as described in the [README](../README.md) and accept the Codex hooks with `/hooks`.
+2. Open a new session in Orca. Use `/mcp` to check that there is a single `memphia` server.
+
+**Folders with several repositories.** The agent selects the repository in each MCP call. Before the first change, it can call `recall` with `repository` and a relative `path` or a simple command in `shell`. Mentioning a file with `@` can also provide context in advance. Edit hooks arrive after the write.
+
+**Several Codex accounts.** Orca keeps each additional account in its own folder. Repeat the installation for each one, with the path of that folder:
+
+```powershell
+$env:CODEX_HOME = "ACCOUNT_FOLDER"
+memphia setup
+Remove-Item Env:CODEX_HOME
+```
+
+On macOS and Linux:
+
+```sh
+CODEX_HOME="ACCOUNT_FOLDER" memphia setup
+```
+
+**If you imported the JSON of `memphia orca config`**, remove that server in **Settings → MCP servers** so it does not run twice.
+
+Orca keeps its own hooks in the same file that Memphia uses for Codex. If an Orca update removed them, `memphia doctor` reports it and `memphia setup` puts them back.
+
+## Try the handoff
+
+1. In the first session say “Always preserve the form layout.” Then start the form task and leave some work pending.
+2. Check the rule with `memphia recall --path src/forms/product.ts` and branch progress with `memphia resume`.
+3. Open the other agent or account in the same worktree and ask it to continue. The agent should request context again after compaction.
+
+Worktrees share memories and each one has its own tasks.
+
+## Privacy
+
+Use only accounts that may receive the same information, because the agent sends what it reads to its provider. To exclude a repository, run `memphia off` inside it. The database is local to each user. Do not sync it over a network.

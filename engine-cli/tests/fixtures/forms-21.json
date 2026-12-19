@@ -1,0 +1,9 @@
+{
+  "objective": "Conservar el resto del formulario al cambiar selected.",
+  "progress": ["El campo selected es la única fuente de la selección."],
+  "pending": ["Probar el formulario sin selección."],
+  "blockers": ["Falta el ejemplo de producto sin variantes."],
+  "discarded": ["Reconstruir el objeto completo cambia otros campos."],
+  "checks": ["Validación del formulario con una variante."],
+  "paths": ["src/forms/product.ts", "src/forms/new.ts", "src/forms/legacy.ts"]
+}

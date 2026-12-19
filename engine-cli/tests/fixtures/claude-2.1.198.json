@@ -1,0 +1,6 @@
+[
+ {"cwd":"redacted","hook_event_name":"SessionStart","session_id":"redacted","source":"startup","transcript_path":"redacted"},
+ {"cwd":"redacted","hook_event_name":"UserPromptSubmit","permission_mode":"redacted","prompt":"TEST_PROMPT @prompt.txt","prompt_id":"redacted","session_id":"redacted","transcript_path":"redacted"},
+ {"cwd":"redacted","effort":"redacted","hook_event_name":"PreToolUse","permission_mode":"redacted","prompt_id":"redacted","session_id":"redacted","tool_input":{"file_path":"sample.txt"},"tool_name":"Read","tool_use_id":"redacted","transcript_path":"redacted"},
+ {"cwd":"redacted","duration_ms":1,"effort":"redacted","hook_event_name":"PostToolUse","permission_mode":"redacted","prompt_id":"redacted","session_id":"redacted","tool_input":{"file_path":"sample.txt"},"tool_name":"Read","tool_response":{"type":"text","file":{"filePath":"sample.txt","content":"TEST_FILE"}},"tool_use_id":"redacted","transcript_path":"redacted"}
+]

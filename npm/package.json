@@ -1,0 +1,55 @@
+{
+  "name": "memphia",
+  "version": "0.0.0",
+  "description": "Local project memory for Claude Code and Codex, including compatible Orca chats. Keep rules, decisions and unfinished work across sessions.",
+  "author": "Pedro Plasencia (Programación en español)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pedrovelasquez9/memphia.git"
+  },
+  "homepage": "https://github.com/pedrovelasquez9/memphia#readme",
+  "bugs": {
+    "url": "https://github.com/pedrovelasquez9/memphia/issues"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "coding-agent",
+    "memory",
+    "context",
+    "claude",
+    "claude-code",
+    "codex",
+    "orca",
+    "mcp",
+    "mcp-server",
+    "hooks",
+    "sqlite",
+    "local-first",
+    "cli",
+    "windows",
+    "macos",
+    "linux"
+  ],
+  "bin": {
+    "memphia": "memphia.js"
+  },
+  "files": [
+    "memphia.js",
+    "bin",
+    "THIRD-PARTY.txt"
+  ],
+  "os": [
+    "win32",
+    "darwin",
+    "linux"
+  ],
+  "cpu": [
+    "x64",
+    "arm64"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}

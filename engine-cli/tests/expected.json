@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "policy_version": 2,
+  "result": {
+    "items": [{"id": 1, "revision": 1, "body": "Solo modificar selected.", "force": "must", "kind": "constraint","validity":"not_checkable"}],
+    "withheld": 0,
+    "omitted": 0, "missing_must": 0, "incomplete": false
+  },
+  "warnings": []
+}
