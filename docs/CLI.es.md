@@ -40,7 +40,7 @@ Los agentes pueden usar `remember`, `checkpoint`, `recall`, `search`, `resume` y
 
 **Recuperar el perfil.** Ejecuta `memphia backup RUTA` con un archivo nuevo fuera del repositorio. La copia contiene todos los proyectos de esa base, incluidas tareas e historial. Guárdala en privado. Para restaurarla, abre otra terminal, define `MEMPHIA_HOME` con una carpeta nueva fuera de los repositorios y ejecuta `memphia restore RUTA` desde el mismo proyecto, antes de inicializarlo. Usa una copia propia del mismo esquema. Se verifica la estructura y la integridad, sin autenticar el origen. Comprueba `status`, `rules` y `tasks`. La restauración conserva las vinculaciones locales y descarta autorizaciones de turnos anteriores. No restaura archivos Git ni la configuración de los clientes. Borrar en la base actual no elimina copias, exportaciones ni contenido ya entregado a un cliente.
 
-## Validación de la candidata
+## Validación
 
 **Paquete npm.** La validación de 1.1.0-rc.6 incluye la instalación con el archivo local mediante npm exec, el comando que usa npx, y comprueba los ejemplos del README en español e inglés con eventos simulados. En 1.1.0-rc.3 se verificó el mismo archivo en Windows x64, GNU/Linux con glibc (x64 y ARM64) y macOS (Intel y Apple Silicon). En cada sistema se probó la instalación limpia sin conexión y la actualización desde 1.0.0 con perfiles temporales. Se comprobaron la conservación de datos, la captura con un evento simulado, la recuperación de una tarea, el aislamiento entre repositorios, la pausa y la retirada. Para comprobar tu instalación sigue el [ejemplo del README](../README.es.md#comprobar-que-funciona).
 

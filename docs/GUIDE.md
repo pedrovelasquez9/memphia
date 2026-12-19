@@ -8,7 +8,7 @@ Details that you do not need to get started.
 
 | What you see | What to do |
 | --- | --- |
-| The terminal does not find `memphia` | Open a new terminal. If it still fails, run `npx memphia@next setup` again and follow its PATH instructions. |
+| The terminal does not find `memphia` | Open a new terminal. If it still fails, run `npx memphia@latest setup` again and follow its PATH instructions. |
 | `memphia --version` shows another version | Look for other copies with `where.exe memphia` on Windows or `command -v memphia` on macOS and Linux. |
 | `doctor` shows ✗ | Apply the fix on the next line and run it again. |
 | `doctor` asks you to accept the Codex hooks | Type `/hooks` in Codex and accept them. Codex silently skips hooks that are not accepted, disabled or changed since you accepted them. |
@@ -34,7 +34,7 @@ Supported systems are Windows x64, macOS Intel and Apple Silicon, and GNU/Linux 
 
 ## Update and existing profiles
 
-**Update.** Close your agent sessions. If setup reports an older integration, run its executable with `setup --remove` and keep the data folder. If you chose a custom folder, set `MEMPHIA_HOME` to that path. Repeat installation with the new version and check `memphia --version` and `memphia doctor` again. Before migrating the database, Memphia saves a verified copy in the data directory.
+**Update.** Close your agent sessions. If setup reports an older integration, run its executable with `setup --remove` and keep the data folder. If you chose a custom folder, set `MEMPHIA_HOME` to that path. Run `npx memphia@latest setup` and check `memphia --version` and `memphia doctor` again. Before migrating the database, Memphia saves a verified copy in the data directory.
 
 **Existing profiles.** If your database is already named `memphia.db`, keep its location. If it uses a different prefix, back it up and create `~/.memphia/previous-profile` before setup. Write only the old prefix, for example `sample` for `~/.sample/sample.db`. Use lowercase letters, digits or hyphens, starting with a letter. Keep this private file so Git identifiers, exclusions and exports from that profile remain recognizable. Check the data path with `memphia doctor` before opening a chat.
 
@@ -61,7 +61,7 @@ After checking the history, use `memphia undo --id 3 --expected-version 2` with 
 
 ## What has been tested
 
-The 1.1.0-rc.6 workflow tests one npm archive on all five platforms, including fresh installation, reuse of an existing local profile and the English and Spanish rule examples. The tests use temporary profiles and simulated prompt events to verify persistence, repository isolation and removal.
+The package workflow tests one npm archive on all five platforms, including fresh installation, reuse of an existing local profile and the English and Spanish rule examples. The tests use temporary profiles and simulated prompt events to verify persistence, repository isolation and removal.
 
 On Windows x64 with Memphia 1.1.0-rc.6, Claude Code saved a direct rule and Codex retrieved the field in another chat without the question naming it. This also worked in Orca. With 1.1.0-rc.7 and the Codex hooks accepted, the reverse direction works too: Codex saved the rule and Claude Code retrieved it. In Orca, one Codex chat saved it and another retrieved it. Check activation with `memphia rules`.
 
@@ -82,6 +82,6 @@ node npm/audit.mjs memphia-VERSION.tgz --local
 
 The workflow in `.github/workflows/package.yml` runs the tests on Windows, Linux and macOS and builds one package with a program for each.
 
-The [npm registry check](../.github/workflows/registry.yml) downloads `memphia@next` into a fresh cache for each test profile. It checks the release checksum and tests setup, recovery of an existing profile, project isolation, pause and removal. Two separate MCP processes simulate a client switch using synthetic hook events. To verify that your client accepts the hooks and your model uses the rule, run the two-chat test above.
+The [npm registry check](../.github/workflows/registry.yml) downloads `memphia@latest` into a fresh cache for each test profile. It checks the release checksum and tests setup, recovery of an existing profile, project isolation, pause and removal. Two separate MCP processes simulate a client switch using synthetic hook events. To verify that your client accepts the hooks and your model uses the rule, run the two-chat test above.
 
 The `memphia-core` crate in `engine-core/` resolves context without I/O. The `memphia` crate in `engine-cli/` handles Git, SQLite, the terminal and client integrations.

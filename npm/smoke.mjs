@@ -54,9 +54,9 @@ try {
       // Populate only this profile's empty cache. Verify before extracting or running anything.
       env.npm_config_registry = "https://registry.npmjs.org/";
       env.npm_config_offline = "false";
-      npm("pack", "memphia@next", "--ignore-scripts", "--silent");
+      npm("pack", "memphia@latest", "--ignore-scripts", "--silent");
       // npm exec also needs the abbreviated install metadata, separate from npm pack.
-      npm("install", "--dry-run", "--ignore-scripts", "--no-audit", "--no-fund", "memphia@next");
+      npm("install", "--dry-run", "--ignore-scripts", "--no-audit", "--no-fund", "memphia@latest");
       env.npm_config_offline = "true";
       const packages = readdirSync(home).filter(name => name.endsWith(".tgz"));
       assert.equal(packages.length, 1);
@@ -92,7 +92,7 @@ try {
       writeFileSync(join(current, "previous-profile"), "sample");
     }
     // Resolve the README command from the verified cache before any local installation.
-    if (registry) npm("exec", "--offline", "--yes", "--", "memphia@next", ...setup);
+    if (registry) npm("exec", "--offline", "--yes", "--", "memphia", ...setup);
     else npm("exec", "--offline", "--yes", "--package=./candidate.tgz", "--", "memphia", ...setup);
     assert(existsSync(installed));
     assert.equal(run("memphia", ["--version"]), "memphia " + result.version);

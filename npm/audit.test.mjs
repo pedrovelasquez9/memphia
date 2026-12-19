@@ -12,7 +12,7 @@ test("published documentation and package metadata use the current name", () => 
   for (const file of ["README.md", "README.es.md", "npm"]) {
     const text = file === "npm" ? readme() : readFileSync(new URL(file, root), "utf8");
     assert.match(text, /Memphia/, file);
-    assert(text.includes("npx memphia@next setup"), file);
+    assert(text.includes("npx memphia setup"), file);
     for (const [, command] of text.matchAll(/^npx (?:--offline --package=\.\/[^ ]+ )?([^ @\n]+)(?:@[^ ]+)? setup$/gm)) {
       assert.equal(command, name, file);
     }

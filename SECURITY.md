@@ -6,7 +6,7 @@ Please report suspected vulnerabilities through [GitHub's private reporting form
 
 Include the output of `memphia --version`, your OS and architecture, the affected client, expected behavior, observed impact and steps to reproduce in a disposable repository. Use invented examples. Never attach credentials, conversations, databases, exports, client settings or backups. Remove private paths from diagnostics.
 
-During the release candidate period, fixes target the latest candidate. Reports about older versions are welcome, especially if they affect an upgrade or the isolation of project data.
+Fixes target the latest release. Reports about older versions are welcome, especially if they affect an upgrade or the isolation of project data.
 
 ## Español
 
@@ -14,4 +14,4 @@ Comunica las posibles vulnerabilidades mediante el [formulario privado de GitHub
 
 Incluye la salida de `memphia --version`, el sistema operativo y la arquitectura, el cliente afectado, el resultado esperado, el impacto observado y los pasos para reproducirlo en un repositorio temporal. Usa ejemplos ficticios. No adjuntes credenciales, conversaciones, bases de datos, exportaciones, configuraciones de clientes ni copias de seguridad. Elimina las rutas privadas de los diagnósticos.
 
-Durante el periodo de pruebas, las correcciones se aplican a la candidata más reciente. También se aceptan avisos sobre versiones anteriores, especialmente si afectan a una actualización o al aislamiento de los datos de cada proyecto.
+Las correcciones se aplican a la versión más reciente. También se aceptan avisos sobre versiones anteriores, especialmente si afectan a una actualización o al aislamiento de los datos de cada proyecto.

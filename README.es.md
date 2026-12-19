@@ -23,10 +23,10 @@ Cada chat nuevo empieza sin saber lo que ya decidiste. Memphia recuerda las regl
 Necesitas [Git](https://git-scm.com), [Node.js](https://nodejs.org) 18 o posterior y Claude Code o Codex. Ejecuta esto una vez por equipo, no en cada proyecto:
 
 ```sh
-npx memphia@next setup
+npx memphia setup
 ```
 
-`setup` muestra lo que ha encontrado, pregunta una sola vez y conecta tus agentes. Memphia es una versión candidata, por eso el comando lleva `@next`.
+`setup` muestra lo que ha encontrado, pregunta una sola vez y conecta tus agentes.
 
 ## Comprobar que funciona
 

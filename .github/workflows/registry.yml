@@ -3,8 +3,10 @@ name: npm registry
 
 on:
   workflow_dispatch:
-  push:
-    branches: [phase/20-npm-pilot]
+    inputs:
+      sha256:
+        description: SHA-256 of the published package
+        required: true
 
 permissions:
   contents: read
@@ -26,5 +28,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Verify the published candidate and exercise both profiles
-        run: node npm/smoke.mjs ${{ matrix.platform }} --registry bc8ca188e451abd3c0710d4f1872fc122c6a44ae706653f0e9cff76fe70ccb7c
+      - name: Verify the published release and exercise both profiles
+        shell: bash
+        env:
+          SHA256: ${{ inputs.sha256 }}
+        run: node npm/smoke.mjs ${{ matrix.platform }} --registry "$SHA256"

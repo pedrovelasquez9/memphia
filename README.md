@@ -23,10 +23,10 @@ Every new chat starts without knowing what you already decided. Memphia remember
 You need [Git](https://git-scm.com), [Node.js](https://nodejs.org) 18 or later, and Claude Code or Codex. Run this once per computer, not once per project:
 
 ```sh
-npx memphia@next setup
+npx memphia setup
 ```
 
-`setup` shows what it found, asks once and connects your agents. Memphia is a release candidate, which is why the command says `@next`.
+`setup` shows what it found, asks once and connects your agents.
 
 ## Check that it works
 

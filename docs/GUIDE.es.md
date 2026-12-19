@@ -8,7 +8,7 @@ Detalles que no necesitas para empezar.
 
 | Qué ves | Qué hacer |
 | --- | --- |
-| La terminal no encuentra `memphia` | Abre una terminal nueva. Si sigue fallando, repite `npx memphia@next setup` y sigue sus indicaciones sobre el PATH. |
+| La terminal no encuentra `memphia` | Abre una terminal nueva. Si sigue fallando, repite `npx memphia@latest setup` y sigue sus indicaciones sobre el PATH. |
 | `memphia --version` muestra otra versión | Localiza otras copias con `where.exe memphia` en Windows o `command -v memphia` en macOS y Linux. |
 | `doctor` muestra ✗ | Aplica la corrección de la línea siguiente y repítelo. |
 | `doctor` pide aceptar los hooks de Codex | Escribe `/hooks` en Codex y acéptalos. Codex omite en silencio los hooks sin aceptar, desactivados o modificados desde que los aceptaste. |
@@ -34,7 +34,7 @@ Se admiten Windows x64, macOS Intel y Apple Silicon, y GNU/Linux con glibc en x6
 
 ## Actualizar y perfiles existentes
 
-**Actualizar.** Cierra las sesiones de los agentes. Si el instalador detecta una integración anterior, ejecuta el programa anterior con `setup --remove` y conserva la carpeta de datos. Si elegiste una carpeta personalizada, define `MEMPHIA_HOME` con esa ruta. Repite la instalación con la versión nueva y vuelve a comprobar `memphia --version` y `memphia doctor`. Antes de migrar la base, Memphia guarda una copia verificada en la carpeta de datos.
+**Actualizar.** Cierra las sesiones de los agentes. Si el instalador detecta una integración anterior, ejecuta el programa anterior con `setup --remove` y conserva la carpeta de datos. Si elegiste una carpeta personalizada, define `MEMPHIA_HOME` con esa ruta. Ejecuta `npx memphia@latest setup` y vuelve a comprobar `memphia --version` y `memphia doctor`. Antes de migrar la base, Memphia guarda una copia verificada en la carpeta de datos.
 
 **Perfiles existentes.** Si la base ya se llama `memphia.db`, conserva su ubicación. Si usa otro prefijo, haz una copia de seguridad y crea `~/.memphia/previous-profile` antes de instalar. Escribe solo el prefijo anterior, por ejemplo `sample` para `~/.sample/sample.db`. Usa minúsculas, dígitos o guiones y empieza por una letra. Conserva este archivo privado para reconocer los identificadores de Git, las exclusiones y las exportaciones del perfil. Comprueba la ruta con `memphia doctor` antes de abrir un chat.
 
@@ -61,11 +61,11 @@ El agente puede consultar `recall` con `path` o `shell` antes de crear un archiv
 
 ## Qué se ha probado
 
-En 1.1.0-rc.6 se prueba un único archivo npm en las cinco plataformas, con instalación limpia, reutilización de un perfil local existente y ejemplos de reglas en español e inglés. Las pruebas usan perfiles temporales y eventos simulados para verificar la persistencia, el aislamiento entre repositorios y la retirada.
+Se prueba un único archivo npm en las cinco plataformas, con instalación limpia, reutilización de un perfil local existente y ejemplos de reglas en español e inglés. Las pruebas usan perfiles temporales y eventos simulados para verificar la persistencia, el aislamiento entre repositorios y la retirada.
 
 En Windows x64 con Memphia 1.1.0-rc.6, Claude Code guardó una regla directa y Codex recuperó el campo en otro chat sin que la pregunta lo nombrara. También funcionó en Orca. Con 1.1.0-rc.7 y los hooks de Codex aceptados también funciona en sentido inverso: Codex guardó la regla y Claude Code la recuperó. En Orca, un chat de Codex la guardó y otro la recuperó. Comprueba la activación con `memphia rules`.
 
-Consulta las [pruebas y el diagnóstico de los clientes](CLI.es.md#validación-de-la-candidata).
+Consulta las [pruebas y el diagnóstico de los clientes](CLI.es.md#validación).
 
 Sin los hooks aceptados, Codex solo guarda pistas. `setup` y `doctor` lo avisan.
 
@@ -84,6 +84,6 @@ node npm/audit.mjs memphia-VERSION.tgz --local
 
 El flujo de `.github/workflows/package.yml` pasa las pruebas en Windows, Linux y macOS y genera un único paquete con un programa para cada uno.
 
-La [prueba del registro npm](../.github/workflows/registry.yml) descarga `memphia@next` en una caché nueva por perfil. Comprueba la suma del paquete y prueba la instalación, la recuperación de un perfil previo, el aislamiento entre proyectos, la pausa y la retirada. Dos procesos MCP independientes simulan un cambio de cliente con eventos de prueba. Para comprobar que tu cliente acepta los hooks y que el modelo usa la regla, sigue el ejemplo de dos chats de esta guía.
+La [prueba del registro npm](../.github/workflows/registry.yml) descarga `memphia@latest` en una caché nueva por perfil. Comprueba la suma del paquete y prueba la instalación, la recuperación de un perfil previo, el aislamiento entre proyectos, la pausa y la retirada. Dos procesos MCP independientes simulan un cambio de cliente con eventos de prueba. Para comprobar que tu cliente acepta los hooks y que el modelo usa la regla, sigue el ejemplo de dos chats de esta guía.
 
 El paquete `memphia-core` de `engine-core/` calcula qué contexto es aplicable sin acceder al disco. El paquete `memphia` de `engine-cli/` gestiona Git, SQLite, la terminal y los adaptadores.
