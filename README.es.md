@@ -120,6 +120,8 @@ node npm/audit.mjs memphia-1.1.0-rc.6.tgz --local
 
 El flujo de `.github/workflows/package.yml` pasa las pruebas en Windows, Linux y macOS y genera un único paquete con un programa para cada uno.
 
+La [prueba del registro npm](.github/workflows/registry.yml) descarga `memphia@next` en una caché nueva por perfil. Comprueba la suma del paquete y prueba la instalación, la recuperación de un perfil previo, el aislamiento entre proyectos, la pausa y la retirada. Dos procesos MCP independientes simulan un cambio de cliente con eventos de prueba. Para comprobar que tu cliente acepta los hooks y que el modelo usa la regla, sigue el ejemplo de dos chats de esta guía.
+
 El paquete `memphia-core` de `engine-core/` calcula qué contexto es aplicable sin acceder al disco. El paquete `memphia` de `engine-cli/` gestiona Git, SQLite, la terminal y los adaptadores.
 
 ## Soporte

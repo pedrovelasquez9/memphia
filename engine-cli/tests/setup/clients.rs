@@ -357,7 +357,15 @@ fn an_update_keeps_the_data_folder() {
 #[test]
 fn needs_a_person_or_an_explicit_yes() {
     let clients = Clients::new();
-    let output = clients.lab.run(&["setup", "--no-path"], "\n", 1);
+    // setup rejects redirected input before reading it. Preload it to avoid a pipe race.
+    clients.write("input.txt", "\n");
+    let output = clients
+        .lab
+        .command(&["setup", "--no-path"])
+        .stdin(fs::File::open(clients.path("input.txt")).unwrap())
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
     assert!(shown(&output).contains("--yes"));
     assert!(!clients.path("data").exists() && !clients.program().exists());
 }

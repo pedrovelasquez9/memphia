@@ -120,6 +120,8 @@ node npm/audit.mjs memphia-1.1.0-rc.6.tgz --local
 
 The workflow in `.github/workflows/package.yml` runs the tests on Windows, Linux and macOS and builds one package with a program for each.
 
+The [npm registry check](.github/workflows/registry.yml) downloads `memphia@next` into a fresh cache for each test profile. It checks the release checksum and tests setup, recovery of an existing profile, project isolation, pause and removal. Two separate MCP processes simulate a client switch using synthetic hook events. To verify that your client accepts the hooks and your model uses the rule, run the two-chat test above.
+
 The `memphia-core` crate in `engine-core/` resolves context without I/O. The `memphia` crate in `engine-cli/` handles Git, SQLite, the terminal and client integrations.
 
 ## Support
