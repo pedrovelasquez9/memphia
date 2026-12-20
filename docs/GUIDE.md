@@ -63,7 +63,7 @@ After checking the history, use `memphia undo --id 3 --expected-version 2` with 
 
 The package workflow tests one npm archive on all five platforms, including fresh installation, reuse of an existing local profile and the English and Spanish rule examples. The tests use temporary profiles and simulated prompt events to verify persistence, repository isolation and removal.
 
-On Windows x64 with Memphia 1.1.0-rc.6, Claude Code saved a direct rule and Codex retrieved the field in another chat without the question naming it. This also worked in Orca. With 1.1.0-rc.7 and the Codex hooks accepted, the reverse direction works too: Codex saved the rule and Claude Code retrieved it. In Orca, one Codex chat saved it and another retrieved it. Check activation with `memphia rules`.
+On Windows x64 with Memphia 1.1.0-rc.6, Claude Code saved a direct rule and Codex retrieved the field in another chat without the question naming it. This also worked in Orca. With 1.1.0-rc.7 and the Codex hooks accepted, the reverse direction works too: Codex saved the rule and Claude Code retrieved it. In Orca, one Codex chat saved it and another retrieved it. With 1.1.1, one Claude chat in Orca saved a rule, and another Claude chat in Orca and Codex in the terminal retrieved it. Check activation with `memphia rules`.
 
 Without accepted hooks Codex only saves hints. `setup` and `doctor` report it.
 

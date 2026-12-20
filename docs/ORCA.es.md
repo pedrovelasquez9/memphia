@@ -39,7 +39,7 @@ Los worktrees comparten los recuerdos y cada uno tiene sus tareas.
 
 ## Carpetas de datos propias y pruebas
 
-En Windows x64 con Memphia 1.1.0-rc.6, Claude Code guardó una regla directa y Codex recuperó el campo en otro chat sin que la pregunta lo nombrara. También funcionó en Orca. Con 1.1.0-rc.7 y los hooks de Codex aceptados también funciona en sentido inverso: Codex guardó la regla y Claude Code la recuperó. En Orca, un chat de Codex la guardó y otro la recuperó. Comprueba la activación con `memphia rules`.
+En Windows x64 con Memphia 1.1.0-rc.6, Claude Code guardó una regla directa y Codex recuperó el campo en otro chat sin que la pregunta lo nombrara. También funcionó en Orca. Con 1.1.0-rc.7 y los hooks de Codex aceptados también funciona en sentido inverso: Codex guardó la regla y Claude Code la recuperó. En Orca, un chat de Codex la guardó y otro la recuperó. Con 1.1.1, un chat de Claude en Orca guardó una regla, y otro chat de Claude en Orca y Codex en la terminal la recuperaron. Comprueba la activación con `memphia rules`.
 
 En los chats nativos de Orca 1.4.314 usamos perfiles temporales del servidor local. Al usar una base personalizada, tuvimos que pasar **la misma ruta absoluta** de `MEMPHIA_HOME` al servidor MCP de Codex que a los hooks y a la terminal. Si ves una regla en la terminal y el chat no la encuentra, comprueba el repositorio y la carpeta de datos de cada proceso. En Codex, revisa la variable en la sección `[mcp_servers.memphia.env]` del perfil activo. Reinicia el chat después de cambiarla. Con la carpeta predeterminada puedes dejar la variable sin definir.
 

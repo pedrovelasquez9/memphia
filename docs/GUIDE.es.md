@@ -63,7 +63,7 @@ El agente puede consultar `recall` con `path` o `shell` antes de crear un archiv
 
 Se prueba un único archivo npm en las cinco plataformas, con instalación limpia, reutilización de un perfil local existente y ejemplos de reglas en español e inglés. Las pruebas usan perfiles temporales y eventos simulados para verificar la persistencia, el aislamiento entre repositorios y la retirada.
 
-En Windows x64 con Memphia 1.1.0-rc.6, Claude Code guardó una regla directa y Codex recuperó el campo en otro chat sin que la pregunta lo nombrara. También funcionó en Orca. Con 1.1.0-rc.7 y los hooks de Codex aceptados también funciona en sentido inverso: Codex guardó la regla y Claude Code la recuperó. En Orca, un chat de Codex la guardó y otro la recuperó. Comprueba la activación con `memphia rules`.
+En Windows x64 con Memphia 1.1.0-rc.6, Claude Code guardó una regla directa y Codex recuperó el campo en otro chat sin que la pregunta lo nombrara. También funcionó en Orca. Con 1.1.0-rc.7 y los hooks de Codex aceptados también funciona en sentido inverso: Codex guardó la regla y Claude Code la recuperó. En Orca, un chat de Codex la guardó y otro la recuperó. Con 1.1.1, un chat de Claude en Orca guardó una regla, y otro chat de Claude en Orca y Codex en la terminal la recuperaron. Comprueba la activación con `memphia rules`.
 
 Consulta las [pruebas y el diagnóstico de los clientes](CLI.es.md#validación).
 

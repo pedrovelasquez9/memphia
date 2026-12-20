@@ -39,7 +39,7 @@ Worktrees share memories and each one has its own tasks.
 
 ## Custom data folders and tests
 
-On Windows x64 with Memphia 1.1.0-rc.6, Claude Code saved a direct rule and Codex retrieved the field in another chat without the question naming it. This also worked in Orca. With 1.1.0-rc.7 and the Codex hooks accepted, the reverse direction works too: Codex saved the rule and Claude Code retrieved it. In Orca, one Codex chat saved it and another retrieved it. Check activation with `memphia rules`.
+On Windows x64 with Memphia 1.1.0-rc.6, Claude Code saved a direct rule and Codex retrieved the field in another chat without the question naming it. This also worked in Orca. With 1.1.0-rc.7 and the Codex hooks accepted, the reverse direction works too: Codex saved the rule and Claude Code retrieved it. In Orca, one Codex chat saved it and another retrieved it. With 1.1.1, one Claude chat in Orca saved a rule, and another Claude chat in Orca and Codex in the terminal retrieved it. Check activation with `memphia rules`.
 
 We used temporary local server profiles with native chats in Orca 1.4.314. With a custom database, we had to pass **the same absolute path** for `MEMPHIA_HOME` to the Codex MCP server, hooks and terminal. If a rule appears in the terminal but the chat cannot find it, check the repository and data folder for each process. In Codex, check the variable under `[mcp_servers.memphia.env]` in the active profile. Restart the chat after changing it. Leave the variable unset when using the default data folder.
 
