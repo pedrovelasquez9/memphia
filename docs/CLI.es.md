@@ -90,7 +90,7 @@ Después del ejemplo anterior, escribe en otro turno «Cambiamos de SQLite a Pos
 
 Sin `--task`, `checkpoint` y `resume` usan la referencia completa de la rama del worktree. El ID generado permite recuperar la tarea explícitamente. `feature/forms` y `feature-forms` son distintas. Con HEAD separado indica siempre `--task ID`. Las tareas anteriores al esquema 11 siguen disponibles por su ID original hasta su vencimiento. No se deduce su rama a partir del nombre antiguo.
 
-Si existe la regla directa «Siempre ejecuta las pruebas» y hay una tarea automática activa en la rama, «Esta vez omite las pruebas» suspende esa revisión en esa tarea. La regla sigue vigente en las demás ramas y worktrees. `memphia explain --id 1 --path src/main.rs` indica `task_exception` para la regla afectada. La excepción termina al cerrar o caducar la tarea. Requiere que el objeto coincida literalmente y que la versión de la tarea siga siendo la observada. Sin una tarea de rama identificable se omite la captura de la excepción.
+Si existe la regla directa «Siempre ejecuta las pruebas» y hay una tarea automática activa en la rama, «Esta vez omite las pruebas» suspende esa revisión en esa tarea. La regla sigue vigente en las demás ramas y worktrees. `memphia rules` la muestra en pausa en esa rama, y `memphia explain --id 1 --path src/main.rs` indica `task_exception` para la regla afectada. La excepción termina al cerrar o caducar la tarea. Requiere que el objeto coincida literalmente y que la versión de la tarea siga siendo la observada. Sin una tarea de rama identificable se omite la captura de la excepción.
 
 ## Uso manual de las reglas
 

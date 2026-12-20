@@ -67,6 +67,21 @@ fn windows_locale() -> Option<String> {
 
 /// The core has no input or output, so its messages are translated here.
 pub fn core_message(message: &str) -> &str {
+    match message {
+        "task_expired" => {
+            return say!(
+                "This task is finished or has expired. See the current ones with memphia tasks",
+                "Esta tarea ya terminó o caducó. Consulta las vigentes con memphia tasks"
+            );
+        }
+        "task_not_found" => {
+            return say!(
+                "No task is saved for this branch or ID. See the current ones with memphia tasks",
+                "No hay ninguna tarea guardada para esta rama o ese ID. Consulta las vigentes con memphia tasks"
+            );
+        }
+        _ => {}
+    }
     if !spanish() {
         return message;
     }

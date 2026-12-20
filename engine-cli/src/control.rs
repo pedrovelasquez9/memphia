@@ -1,5 +1,5 @@
 //! Read-only inspection of one project. Never feed pending data into resolution.
-use crate::{Result, display, evidence, repo::Repo, revisions::active, store::Store};
+use crate::{Result, amendment, display, evidence, repo::Repo, revisions::active, store::Store};
 use rusqlite::params;
 use serde_json::{Value, json};
 
@@ -109,7 +109,23 @@ pub fn rules(repo: &Repo, db: &Store, json_mode: bool) -> Result<String> {
         "validity":rule.validity.name(),"issue":rule.validity.issue(),"origin":r.origin,"activation":r.activation,"reason":r.justification}));
     }
     rows.sort_by_key(|r| r["id"].as_i64());
-    Ok(list(rows, json_mode, |r| {
+    // Only for people: status counts these rules and an empty list would look like a loss.
+    let mut paused = vec![];
+    if !json_mode {
+        for (id, revision) in amendment::paused(repo, db)? {
+            if let Some(r) = active(&db.history(id)?).filter(|r| r.revision == revision) {
+                paused.push(text!(
+                    "#{id} r{revision} {} · paused on this branch until the task ends",
+                    "#{id} r{revision} {} · en pausa en esta rama hasta terminar la tarea",
+                    r.body
+                ));
+            }
+        }
+        if rows.is_empty() && !paused.is_empty() {
+            return Ok(paused.join("\n"));
+        }
+    }
+    let shown = list(rows, json_mode, |r| {
         let mut line = format!(
             "#{} r{} [{} · {}] {}",
             r["id"],
@@ -129,7 +145,9 @@ pub fn rules(repo: &Repo, db: &Store, json_mode: bool) -> Result<String> {
             }
         }
         line
-    }))
+    });
+    paused.insert(0, shown);
+    Ok(paused.join("\n"))
 }
 
 pub fn tasks(repo: &Repo, db: &Store, json_mode: bool) -> Result<String> {

@@ -1002,6 +1002,12 @@ fn temporary_exception_follows_only_the_active_branch_task() {
         lab.json(&["explain", "--id", "1", "--path", FILE])["reason"],
         "task_exception"
     );
+    let shown = || String::from_utf8(lab.run(&["rules"], "", 0).stdout).unwrap();
+    assert_eq!(
+        shown().trim_end(),
+        format!("#1 r1 {rule} · en pausa en esta rama hasta terminar la tarea")
+    );
+    assert_eq!(lab.json(&["rules"]), json!([]));
     assert!(!server.accepted("recall", json!({})).contains(rule));
     git(&lab.repo, &["worktree", "add", "--detach", "../peer"]);
     let mut other = Server::start(&lab, "../peer");
@@ -1011,6 +1017,7 @@ fn temporary_exception_follows_only_the_active_branch_task() {
     git(&lab.repo, &["checkout", "feature/forms"]);
     assert!(!server.accepted("recall", json!({})).contains(rule));
     lab.json(&["checkpoint", "--done", "--expected-version", "2"]);
+    assert!(shown().starts_with("#1 r1 [must"));
     assert!(server.accepted("recall", json!({})).contains(rule));
     assert_eq!(
         lab.json(&["history", "--id", "1"])

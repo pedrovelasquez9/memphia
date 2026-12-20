@@ -94,21 +94,29 @@ pub fn withhold(
     Ok(())
 }
 
-pub fn applicable(repo: &Repo, store: &Store, explain: Option<i64>) -> Result<Vec<Rule>> {
-    let mut rules = store.rules(explain)?;
+/// Revisions that an exception suspends while the task of the current branch lasts.
+pub fn paused(repo: &Repo, store: &Store) -> Result<Vec<(i64, i64)>> {
     let mut query=store.db.prepare("SELECT knowledge_id,revision,branch_ref FROM task_exception JOIN work_state
         USING(project_id,tree,task) WHERE project_id=? AND tree=? AND progress IS NOT NULL AND expires_at>unixepoch()")?;
     let mut rows = query.query(params![store.project, repo.tree.to_str().ok_or("tree")?])?;
     let mut branch = None;
+    let mut keys = vec![];
     while let Some(row) = rows.next()? {
         if branch.is_none() {
             branch = repo.branch_ref()?;
         }
-        if branch.as_ref() != Some(&row.get::<_, String>(2)?) {
-            continue;
+        if branch.as_ref() == Some(&row.get::<_, String>(2)?) {
+            keys.push((row.get(0)?, row.get(1)?));
         }
-        let key = (row.get(0)?, row.get(1)?);
-        if let Some(rule) = rules.iter_mut().find(|r| (r.id, r.revision) == key) {
+    }
+    Ok(keys)
+}
+
+pub fn applicable(repo: &Repo, store: &Store, explain: Option<i64>) -> Result<Vec<Rule>> {
+    let mut rules = store.rules(explain)?;
+    let paused = paused(repo, store)?;
+    for rule in &mut rules {
+        if paused.contains(&(rule.id, rule.revision)) {
             rule.active = false;
             rule.kind = "task_exception".into();
         }

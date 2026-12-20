@@ -177,6 +177,9 @@ fn expiry_and_reuse() {
         .execute("UPDATE work_state SET expires_at=unixepoch()", [])
         .unwrap();
     error(&lab, RESUME, "", "task_expired");
+    let shown = |args: &[&str]| String::from_utf8(lab.run(args, "", 1).stderr).unwrap();
+    assert!(shown(RESUME).starts_with("Esta tarea ya terminó o caducó."));
+    assert!(shown(&["resume", "--task", "other"]).starts_with("No hay ninguna tarea guardada"));
     assert!(lab.db().query_row("SELECT author IS NULL AND progress IS NULL AND fingerprints IS NULL FROM work_state",[],|row|row.get::<_,bool>(0)).unwrap());
     error(
         &lab,
