@@ -20,10 +20,12 @@ Every new chat starts without knowing what you already decided. Memphia remember
 
 ## Install
 
-You need [Git](https://git-scm.com), [Node.js](https://nodejs.org) 18 or later, and Claude Code or Codex. Run this once per computer, not once per project:
+**Install [1.1.2 from GitHub](https://github.com/pedrovelasquez9/memphia/releases/tag/v1.1.2)** for the SQLite security fix. The registry command `npx memphia setup` still installs 1.1.1. Publication to npm is paused pending review of the [advisory for 1.1.0-rc.6](https://github.com/advisories/GHSA-xrw5-49f6-cpqq).
+
+You need [Git](https://git-scm.com), [Node.js](https://nodejs.org) 18 or later, and Claude Code or Codex. Run this once per computer to install or update.
 
 ```sh
-npx memphia setup
+npx --package=https://github.com/pedrovelasquez9/memphia/releases/download/v1.1.2/memphia-1.1.2.tgz memphia setup
 ```
 
 `setup` shows what it found, asks once and connects your agents.

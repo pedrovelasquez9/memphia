@@ -8,7 +8,7 @@ Detalles que no necesitas para empezar.
 
 | Qué ves | Qué hacer |
 | --- | --- |
-| La terminal no encuentra `memphia` | Abre una terminal nueva. Si sigue fallando, repite `npx memphia@latest setup` y sigue sus indicaciones sobre el PATH. |
+| La terminal no encuentra `memphia` | Abre una terminal nueva. Si sigue fallando, repite la [instalaci?n desde GitHub](../README.es.md#instalar) y sigue sus indicaciones sobre el PATH. |
 | `memphia --version` muestra otra versión | Localiza otras copias con `where.exe memphia` en Windows o `command -v memphia` en macOS y Linux. |
 | `doctor` muestra ✗ | Aplica la corrección de la línea siguiente y repítelo. |
 | `doctor` pide aceptar los hooks de Codex | Escribe `/hooks` en Codex y acéptalos. Codex omite en silencio los hooks sin aceptar, desactivados o modificados desde que los aceptaste. |
@@ -34,7 +34,7 @@ Se admiten Windows x64, macOS Intel y Apple Silicon, y GNU/Linux con glibc en x6
 
 ## Actualizar y perfiles existentes
 
-**Actualizar.** Cierra las sesiones de los agentes. Si el instalador detecta una integración anterior, ejecuta el programa anterior con `setup --remove` y conserva la carpeta de datos. Si elegiste una carpeta personalizada, define `MEMPHIA_HOME` con esa ruta. Ejecuta `npx memphia@latest setup` y vuelve a comprobar `memphia --version` y `memphia doctor`. Antes de migrar la base, Memphia guarda una copia verificada en la carpeta de datos.
+**Actualizar.** Cierra las sesiones de los agentes. Si el instalador detecta una integración anterior, ejecuta el programa anterior con `setup --remove` y conserva la carpeta de datos. Si elegiste una carpeta personalizada, define `MEMPHIA_HOME` con esa ruta. Sigue las [instrucciones de instalaci?n desde GitHub](../README.es.md#instalar) y vuelve a comprobar `memphia --version` y `memphia doctor`. Antes de migrar la base, Memphia guarda una copia verificada en la carpeta de datos.
 
 **Perfiles existentes.** Si la base ya se llama `memphia.db`, conserva su ubicación. Si usa otro prefijo, haz una copia de seguridad y crea `~/.memphia/previous-profile` antes de instalar. Escribe solo el prefijo anterior, por ejemplo `sample` para `~/.sample/sample.db`. Usa minúsculas, dígitos o guiones y empieza por una letra. Conserva este archivo privado para reconocer los identificadores de Git, las exclusiones y las exportaciones del perfil. Comprueba la ruta con `memphia doctor` antes de abrir un chat.
 

@@ -8,7 +8,7 @@ Details that you do not need to get started.
 
 | What you see | What to do |
 | --- | --- |
-| The terminal does not find `memphia` | Open a new terminal. If it still fails, run `npx memphia@latest setup` again and follow its PATH instructions. |
+| The terminal does not find `memphia` | Open a new terminal. If it still fails, repeat the [GitHub installation](../README.md#install) and follow its PATH instructions. |
 | `memphia --version` shows another version | Look for other copies with `where.exe memphia` on Windows or `command -v memphia` on macOS and Linux. |
 | `doctor` shows ✗ | Apply the fix on the next line and run it again. |
 | `doctor` asks you to accept the Codex hooks | Type `/hooks` in Codex and accept them. Codex silently skips hooks that are not accepted, disabled or changed since you accepted them. |
@@ -34,7 +34,7 @@ Supported systems are Windows x64, macOS Intel and Apple Silicon, and GNU/Linux 
 
 ## Update and existing profiles
 
-**Update.** Close your agent sessions. If setup reports an older integration, run its executable with `setup --remove` and keep the data folder. If you chose a custom folder, set `MEMPHIA_HOME` to that path. Run `npx memphia@latest setup` and check `memphia --version` and `memphia doctor` again. Before migrating the database, Memphia saves a verified copy in the data directory.
+**Update.** Close your agent sessions. If setup reports an older integration, run its executable with `setup --remove` and keep the data folder. If you chose a custom folder, set `MEMPHIA_HOME` to that path. Follow the [GitHub installation instructions](../README.md#install) and check `memphia --version` and `memphia doctor` again. Before migrating the database, Memphia saves a verified copy in the data directory.
 
 **Existing profiles.** If your database is already named `memphia.db`, keep its location. If it uses a different prefix, back it up and create `~/.memphia/previous-profile` before setup. Write only the old prefix, for example `sample` for `~/.sample/sample.db`. Use lowercase letters, digits or hyphens, starting with a letter. Keep this private file so Git identifiers, exclusions and exports from that profile remain recognizable. Check the data path with `memphia doctor` before opening a chat.
 

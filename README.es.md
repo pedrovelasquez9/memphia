@@ -20,10 +20,12 @@ Cada chat nuevo empieza sin saber lo que ya decidiste. Memphia recuerda las regl
 
 ## Instalar
 
-Necesitas [Git](https://git-scm.com), [Node.js](https://nodejs.org) 18 o posterior y Claude Code o Codex. Ejecuta esto una vez por equipo, no en cada proyecto:
+**Instala la [1.1.2 desde GitHub](https://github.com/pedrovelasquez9/memphia/releases/tag/v1.1.2)** para obtener la corrección de seguridad de SQLite. El comando `npx memphia setup` todavía instala la 1.1.1. La publicación en npm está en pausa mientras se revisa el [aviso sobre la 1.1.0-rc.6](https://github.com/advisories/GHSA-xrw5-49f6-cpqq).
+
+Necesitas [Git](https://git-scm.com), [Node.js](https://nodejs.org) 18 o posterior y Claude Code o Codex. Ejecuta este comando una vez por equipo para instalar o actualizar.
 
 ```sh
-npx memphia setup
+npx --package=https://github.com/pedrovelasquez9/memphia/releases/download/v1.1.2/memphia-1.1.2.tgz memphia setup
 ```
 
 `setup` muestra lo que ha encontrado, pregunta una sola vez y conecta tus agentes.
