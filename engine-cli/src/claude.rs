@@ -24,7 +24,7 @@ use std::{
 
 const LIMIT: Duration = Duration::from_millis(1500);
 const TASK_LIMIT: Duration = Duration::from_millis(700);
-const REMINDER: &str = "Memphia · You edited files. Unless you already saved it: if you learned something lasting, call the memphia tool remember, and if work is unfinished, call checkpoint. If there is nothing useful, finish without saving or mentioning it.";
+const REMINDER: &str = "Memphia · You edited files. Automatically save new lasting user choices (stack, conventions, workflow, corrections) with the memphia tool remember, even from mixed requests. Skip opt-outs, secrets, quotes and temporary orders. Use checkpoint for unfinished work. If nothing is new, finish silently.";
 const DATABASE_LIMIT: Duration = Duration::from_millis(150);
 /// Marks that a session got the general memory of a repository after its start: it was opened
 /// elsewhere, or its start delivered nothing.
@@ -352,6 +352,13 @@ fn remind(event: &Event, start: Instant, place: &str) -> Result<()> {
         "{REMINDER} Pass session={} when saving.{place}",
         event.session_id
     );
+    let message = if place.is_empty() {
+        format!(
+            "{message} If the chat started before git init and MCP tools are missing, use the local CLI in this repo: memphia remember --decision <summary> for decision hints only. Never pass raw prompts or retry rejected saves."
+        )
+    } else {
+        message
+    };
     let reminder = if event.turn_id.is_some() {
         json!({"decision":"block","reason":message}).to_string()
     } else {
@@ -662,11 +669,8 @@ fn deliver(repo: &Repo, event: &Event, start: Instant, single: bool) -> Result<(
     };
     let db = Store::open_bounded(repo, access, DATABASE_LIMIT)?;
     if db.project == 0 {
-        if matches!(prompt, Some(crate::capture::Prompt::Hints)) {
-            return emit(
-                start,
-                &envelope(&event.hook_event_name, &[crate::capture::HINTS.into()]),
-            );
+        if let Some(message) = prompt.as_ref().and_then(crate::capture::Prompt::advice) {
+            return emit(start, &envelope(&event.hook_event_name, &[message]));
         }
         return Ok(());
     }

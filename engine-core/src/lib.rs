@@ -178,6 +178,11 @@ pub fn validate(body: &str) -> Result<(), &'static str> {
     if body.trim().is_empty() || body.chars().count() > 400 || body.chars().any(char::is_control) {
         return Err("Use 1 to 400 visible characters in one line");
     }
+    check_secrets(body)
+}
+
+/// Check incoming text without applying the length limit for stored summaries.
+pub fn check_secrets(body: &str) -> Result<(), &'static str> {
     let lower = body.to_ascii_lowercase().replace(' ', "");
     if [
         "privatekey-----",

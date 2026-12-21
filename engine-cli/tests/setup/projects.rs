@@ -262,6 +262,65 @@ fn an_unclear_move_waits_for_the_person() {
 }
 
 #[test]
+fn git_init_during_chat() {
+    use std::{
+        io::{BufRead, BufReader},
+        sync::mpsc,
+        time::Duration,
+    };
+    let mut lab = Lab::new();
+    lab.repo = lab.temp.path().join("new project");
+    fs::create_dir(&lab.repo).unwrap();
+    let mut child = lab
+        .command(&["mcp"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut input = child.stdin.take().unwrap();
+    let output = child.stdout.take().unwrap();
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(output).lines().map_while(Result::ok) {
+            if tx.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    let read = || -> Value {
+        serde_json::from_str(&rx.recv_timeout(Duration::from_secs(8)).unwrap()).unwrap()
+    };
+    writeln!(
+        input,
+        "{}",
+        json!({"jsonrpc":"2.0","id":0,"method":"initialize","params":{}})
+    )
+    .unwrap();
+    assert_eq!(
+        read()["result"]["capabilities"]["tools"]["listChanged"],
+        true
+    );
+    writeln!(
+        input,
+        "{}",
+        json!({"jsonrpc":"2.0","method":"notifications/initialized"})
+    )
+    .unwrap();
+    let list = json!({"jsonrpc":"2.0","id":1,"method":"tools/list"});
+    writeln!(input, "{list}").unwrap();
+    assert_eq!(offered(&[read()]), 0);
+    git(&lab.repo, &["init"]);
+    assert_eq!(read()["method"], "notifications/tools/list_changed");
+    writeln!(input, "{list}").unwrap();
+    assert_eq!(offered(&[read()]), 7);
+    writeln!(input,"{}",json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"remember","arguments":{"text":HINT,"decision":true}}})).unwrap();
+    assert_eq!(read()["result"]["isError"], false);
+    drop(input);
+    assert!(child.wait().unwrap().success());
+    assert!(recall(&lab).contains(HINT));
+}
+
+#[test]
 fn silent_outside_git() {
     let lab = Lab::new();
     let folder = lab.temp.path().join("plain");

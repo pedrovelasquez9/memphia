@@ -99,7 +99,10 @@ fn second_session_receives_memory_and_task() {
     let lab = setup();
     assert!(start(&lab, "a", "startup").is_empty());
     edit(&lab, "a");
-    assert!(stop(&lab, "a").contains("memphia tool remember"));
+    let reminder = stop(&lab, "a");
+    assert!(reminder.contains("memphia tool remember"));
+    assert!(reminder.contains("memphia remember --decision"));
+    assert!(reminder.contains("opt-outs"));
     remember_form(&lab);
     lab.json(&[
         "checkpoint",

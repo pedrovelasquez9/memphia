@@ -9,6 +9,10 @@ Orca can use the user settings of Claude Code and Codex. Run `memphia setup` and
 1. Install Memphia as described in the [README](../README.md) and accept the Codex hooks with `/hooks`.
 2. Open a new session in Orca. Use `/mcp` to check that there is a single `memphia` server.
 
+**If the chat started before the repository existed.** Starting in 1.1.2, Memphia notifies the client when it detects `git init` in the open folder. If the client keeps the old tool list, the hooks can tell the agent how to save from the terminal. The agent needs `memphia` on its PATH. If context is still missing, open a new chat in the repository.
+
+The agent chooses what to keep during ordinary work. Phrases such as “we will use” remind it to look for lasting decisions even when you also request an edit. Only instructions verified in the current turn can become rules directly. Claude's private memory does not transfer automatically. Check hints with `memphia memories`, rules with `memphia rules` and unfinished work with `memphia tasks`.
+
 **Folders with several repositories.** The agent selects the repository in each MCP call. Before the first change, it can call `recall` with `repository` and a relative `path` or a simple command in `shell`. Mentioning a file with `@` can also provide context in advance. Edit hooks arrive after the write.
 
 **Several Codex accounts.** Orca keeps each additional account in its own folder. Repeat the installation for each one, with the path of that folder:

@@ -420,6 +420,45 @@ fn turns_are_scoped_expire_and_remind_once() {
 }
 
 #[test]
+fn mixed_requests_prompt_for_hints_without_granting_authority() {
+    let lab = Lab::new();
+    for (field, body) in [
+        (
+            "turn_id",
+            "Para todo el proyecto usaremos Ocre. Crea README.md.",
+        ),
+        (
+            "prompt_id",
+            "Create a file. We will use Ocre for this project.",
+        ),
+    ] {
+        let output = hook_event(
+            &lab,
+            json!({"hook_event_name":"UserPromptSubmit","session_id":"mixed",field:"t1","prompt":body}),
+        );
+        assert!(output.contains("memphia remember --decision"));
+        assert!(!output.contains("capture=") && !output.contains("Ocre"));
+    }
+    let long = format!("Usaremos Astro, {}", "contenido ".repeat(60));
+    assert!(prompt(&lab, "mixed", "long", &long).contains("decision=true"));
+    assert!(!lab.temp.path().join("data").exists());
+    for text in [
+        "Crea README.md",
+        "Usaremos AKIA1234567890123456",
+        "Usaremos token=abc",
+        "No guardes esto. Usaremos Ocre.",
+        "Esta vez usaremos Ocre.",
+        "Dice «Usaremos Ocre»",
+    ] {
+        assert!(prompt(&lab, "mixed", "t2", text).is_empty(), "{text}");
+    }
+    assert!(
+        prompt(&lab, "mixed", "t3", "Usaremos Ocre. Crea README.md.").contains("decision=true")
+    );
+    assert!(lab.json(&["rules"]).as_array().unwrap().is_empty());
+}
+
+#[test]
 fn weak_or_excluded_turns_do_not_activate() {
     let lab = setup();
     let mut server = Server::connect(&lab);

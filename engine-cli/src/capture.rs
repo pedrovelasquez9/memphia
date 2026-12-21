@@ -11,7 +11,7 @@ use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde_json::json;
 
 const INVALID: &str = "invalid_or_expired_capture";
-pub const HINTS: &str = "Memphia: no reliable turn reference. Use remember with decision=true only for lasting unverified hints. Never save secrets.";
+const HINTS: &str = "Memphia: no reliable turn reference. Use remember with decision=true only for lasting unverified hints. Never save secrets.";
 
 fn clean(text: &str) -> &str {
     text.trim().trim_end_matches('.').trim_end()
@@ -61,6 +61,7 @@ fn digest(repo: &Repo, text: &str) -> Result<String> {
 
 pub enum Prompt<'a> {
     Other,
+    Mixed,
     Blocked,
     Hints,
     Direct {
@@ -71,6 +72,61 @@ pub enum Prompt<'a> {
 }
 
 impl<'a> Prompt<'a> {
+    // A cue only asks the agent to evaluate the request. Never extract or
+    // persist a clause here, and never issue a capture ticket on this path.
+    fn indirect(text: &str, lower: &str) -> Self {
+        if text.len() > 3200
+            || lower.contains(['"', '«', '»', '“', '”', '`', '>', '<', '?', '¿'])
+            || [
+                "esta vez",
+                "this time",
+                "por ahora",
+                "for now",
+                "solo hoy",
+                "today",
+                "ejemplo:",
+                "example:",
+            ]
+            .iter()
+            .any(|term| lower.contains(term))
+            || memphia_core::check_secrets(text).is_err()
+        {
+            return Self::Other;
+        }
+        let padded = format!(" {lower} ");
+        if [
+            " usaremos ",
+            " vamos a usar ",
+            " elegimos ",
+            " apruebo ",
+            " para todo el proyecto ",
+            " de ahora en adelante ",
+            " preferimos ",
+            " we will use ",
+            " we'll use ",
+            " we chose ",
+            " i approve ",
+            " for this project ",
+            " from now on ",
+            " we prefer ",
+        ]
+        .iter()
+        .any(|term| padded.contains(term))
+        {
+            Self::Mixed
+        } else {
+            Self::Other
+        }
+    }
+
+    pub fn advice(&self) -> Option<String> {
+        match self {
+            Self::Hints => Some(HINTS.into()),
+            Self::Mixed => Some("Memphia: if this user chose a lasting project convention, save a short decision hint now with remember (decision=true). If the MCP tool is absent, use the local CLI memphia remember --decision with one safely quoted summary argument. Skip temporary tasks, quotes, secrets, opt-outs, duplicates and rejected saves. Never copy raw prompts.".into()),
+            _ => None,
+        }
+    }
+
     pub fn observe(repo: &Repo, text: &str, identity: Option<(&'static str, &'a str)>) -> Self {
         let lower = text
             .split_whitespace()
@@ -155,7 +211,7 @@ impl<'a> Prompt<'a> {
             .iter()
             .any(|term| scope.contains(term))
         {
-            return Self::Other;
+            return Self::indirect(text, &lower);
         }
         let clauses: Vec<_> = text
             .lines()
@@ -171,7 +227,7 @@ impl<'a> Prompt<'a> {
                 validate(s).is_err() || (statement(s).is_none() && Amendment::parse(s).is_none())
             })
         {
-            return Self::Other;
+            return Self::indirect(text, &lower);
         }
         let Some((client, turn)) = identity else {
             return if clauses.iter().any(|s| Amendment::parse(s).is_some()) {
@@ -277,8 +333,7 @@ impl<'a> Prompt<'a> {
             [epoch],
         )?;
         match self {
-            Self::Other => Ok(None),
-            Self::Hints => Ok(Some(HINTS.into())),
+            Self::Other | Self::Hints | Self::Mixed => Ok(self.advice()),
             Self::Blocked => {
                 db.execute(
                     "INSERT INTO capture_turn(epoch,turn,client,state) VALUES(?,'','','blocked')",

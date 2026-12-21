@@ -54,7 +54,7 @@ fn tools() -> [Tool; 7] {
         Tool {
             name: "remember",
             command: &["remember"],
-            description: "Save one direct instruction with session, turn and capture from the current hook. Otherwise save a hint with evidence for code or decision=true. Respect opt-outs.",
+            description: "Automatically save lasting user decisions, constraints and corrections, even in mixed requests. Use session, turn and capture only for exact instructions from the current hook. Otherwise save hints with evidence for code or decision=true. Skip secrets, opt-outs, quotes and temporary requests.",
             properties: json!({
                 "text":text("Exact sentence for capture, otherwise a descriptive hint in the original language. Up to 400 characters, no secrets"),
                 "dir":text("Directory it refers to"),
@@ -320,6 +320,10 @@ struct Session<'a> {
 }
 
 impl Session<'_> {
+    fn waiting_for_git(&self) -> bool {
+        !self.active && !self.workspace.folder.as_os_str().is_empty()
+    }
+
     fn initialize(&mut self, parameters: &Value) -> Value {
         let requested = parameters["protocolVersion"].as_str().unwrap_or_default();
         let protocol = PROTOCOLS
@@ -352,7 +356,7 @@ impl Session<'_> {
         }
         json!({
             "protocolVersion":protocol,
-            "capabilities":{"tools":{}},
+            "capabilities":{"tools":{"listChanged":self.waiting_for_git()}},
             "serverInfo":{"name":"memphia","version":env!("CARGO_PKG_VERSION")},
             "instructions":instructions
         })
@@ -370,6 +374,9 @@ impl Session<'_> {
             Some("initialize") => self.initialize(parameters),
             Some("ping") => json!({}),
             Some("tools/list") => {
+                if self.waiting_for_git() && ready(&self.workspace.folder) {
+                    self.active = true;
+                }
                 let offered = tools().into_iter().filter(|_| self.active);
                 json!({"tools":offered.map(|tool| tool.describe(&self.workspace)).collect::<Vec<_>>()})
             }
@@ -428,6 +435,36 @@ fn enter_project() -> Result<(bool, Workspace)> {
     Ok((repo.usable(), Workspace::default()))
 }
 
+fn ready(folder: &Path) -> bool {
+    folder.join(".git").exists()
+        && Repo::at(folder).is_ok_and(|repo| {
+            repo.usable() && folder.canonicalize().ok().as_ref() == Some(&repo.root)
+        })
+}
+
+// The client may cache an empty tool list while the main thread blocks on stdin.
+// Check only a local marker until Git has created HEAD. Dropping the sender stops the wait.
+fn watch_init(folder: PathBuf) -> std::sync::mpsc::Sender<()> {
+    use std::{sync::mpsc, time::Duration};
+    let (stop, receiver) = mpsc::channel();
+    std::thread::spawn(move || {
+        let head = folder.join(".git/HEAD");
+        while receiver.recv_timeout(Duration::from_secs(1)) == Err(mpsc::RecvTimeoutError::Timeout)
+        {
+            if head.is_file() {
+                if ready(&folder) {
+                    let notice =
+                        json!({"jsonrpc":"2.0","method":"notifications/tools/list_changed"});
+                    let mut out = io::stdout().lock();
+                    let _ = writeln!(out, "{notice}").and_then(|_| out.flush());
+                }
+                break;
+            }
+        }
+    });
+    stop
+}
+
 pub fn serve(binding: Option<&Binding>) -> Result<()> {
     // Orca starts one process per worktree. Variables inherited from another client are ignored.
     let pilot = if let Some(b) = binding {
@@ -442,7 +479,7 @@ pub fn serve(binding: Option<&Binding>) -> Result<()> {
         enter_project()?
     };
     let mut input = io::stdin().lock();
-    let mut output = io::stdout().lock();
+    let mut watcher = None;
     let mut session = Session {
         pilot,
         client: None,
@@ -465,11 +502,20 @@ pub fn serve(binding: Option<&Binding>) -> Result<()> {
         if line.iter().all(u8::is_ascii_whitespace) {
             continue;
         }
-        let answer = match serde_json::from_slice(&line) {
-            Ok(message) => session.answer(&message),
+        let answer = match serde_json::from_slice::<Value>(&line) {
+            Ok(message) => {
+                if message["method"] == "notifications/initialized"
+                    && session.waiting_for_git()
+                    && watcher.is_none()
+                {
+                    watcher = Some(watch_init(session.workspace.folder.clone()));
+                }
+                session.answer(&message)
+            }
             Err(_) => Some(failure(&Value::Null, PARSE_ERROR, "Invalid JSON")),
         };
         if let Some(answer) = answer {
+            let mut output = io::stdout().lock();
             writeln!(output, "{answer}")?;
             output.flush()?;
         }
