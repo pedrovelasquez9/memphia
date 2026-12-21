@@ -221,7 +221,7 @@ impl<'a> Pilot<'a> {
             return Ok(());
         };
         let bytes = if tool.is_some() {
-            result.to_string().len()
+            i64::try_from(result.to_string().len())?
         } else {
             0
         };

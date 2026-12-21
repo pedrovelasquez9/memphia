@@ -11,6 +11,16 @@ use std::{
 
 pub const TEXT_INDEX: &str = include_str!("../migrations/text_index.sql");
 
+#[test]
+fn sqlite_includes_the_wal_page_size_fix() {
+    // RUSTSEC-2026-0459: check the linked engine, including on packaging runners.
+    assert!(
+        rusqlite::version_number() >= 3_054_000,
+        "SQLite {}",
+        rusqlite::version()
+    );
+}
+
 #[cfg(test)]
 mod activation_tests;
 
