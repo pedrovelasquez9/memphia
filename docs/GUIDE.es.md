@@ -8,7 +8,8 @@ Detalles que no necesitas para empezar.
 
 | Qué ves | Qué hacer |
 | --- | --- |
-| La terminal no encuentra `memphia` | Abre una terminal nueva. Si sigue fallando, repite la [instalaci?n desde GitHub](../README.es.md#instalar) y sigue sus indicaciones sobre el PATH. |
+| La terminal no encuentra `memphia` | Abre una terminal nueva. Si sigue fallando, repite la [instalación desde GitHub](../README.es.md#instalar) y sigue sus indicaciones sobre el PATH. Después de la 1.1.2, `setup` ya no edita el PATH en Windows: muestra la carpeta que hay que añadir. |
+| Los mensajes salen en inglés en un Windows en español | Después de la 1.1.2 Memphia solo lee las variables `LC_ALL`, `LC_MESSAGES` y `LANG`. Ejecuta `setx LANG es` y abre una terminal nueva. |
 | `memphia --version` muestra otra versión | Localiza otras copias con `where.exe memphia` en Windows o `command -v memphia` en macOS y Linux. |
 | `doctor` muestra ✗ | Aplica la corrección de la línea siguiente y repítelo. |
 | `doctor` pide aceptar los hooks de Codex | Escribe `/hooks` en Codex y acéptalos. Codex omite en silencio los hooks sin aceptar, desactivados o modificados desde que los aceptaste. |
@@ -27,14 +28,18 @@ Se reconocen las frases que empiezan por «Siempre», «Nunca», «Hemos decidid
 Descarga `memphia-VERSION.tgz` y `SHA256SUMS` desde las [versiones de GitHub](https://github.com/pedrovelasquez9/memphia/releases). Comprueba la suma SHA-256 y ejecuta este comando en la carpeta de descarga, con la versión real.
 
 ```sh
-npx --offline --package=./memphia-VERSION.tgz memphia setup
+npx --offline --package=./memphia-VERSION.tgz memphia setup --install
 ```
 
-Se admiten Windows x64, macOS Intel y Apple Silicon, y GNU/Linux con glibc en x64 y ARM64. Memphia copia un ejecutable nativo y después no necesita Node. Usa `setup --no-path` si prefieres gestionar el PATH tú mismo.
+Las versiones hasta la 1.1.2 guardan siempre la copia y no conocen `--install`. Omítelo con ellas.
+
+Se admiten Windows x64, macOS Intel y Apple Silicon, y GNU/Linux con glibc en x64 y ARM64. `--install` copia un ejecutable nativo a `~/.memphia/bin`, que ya no necesita Node. Sin esa opción los clientes ejecutan el programa desde la carpeta donde lo instaló npm, por ejemplo tras `npm install -g`. Usa `setup --no-path` si prefieres gestionar el PATH tú mismo.
+
+`setup` pregunta primero si conecta los clientes y después si los agentes pueden usar las herramientas de memoria sin preguntar. Pulsar solo Intro no acepta nada. `--yes` responde únicamente a la primera pregunta. Añade `--allow-tools` para aceptar la segunda.
 
 ## Actualizar y perfiles existentes
 
-**Actualizar.** Cierra las sesiones de los agentes. Si el instalador detecta una integración anterior, ejecuta el programa anterior con `setup --remove` y conserva la carpeta de datos. Si elegiste una carpeta personalizada, define `MEMPHIA_HOME` con esa ruta. Sigue las [instrucciones de instalaci?n desde GitHub](../README.es.md#instalar) y vuelve a comprobar `memphia --version` y `memphia doctor`. Antes de migrar la base, Memphia guarda una copia verificada en la carpeta de datos.
+**Actualizar.** Cierra las sesiones de los agentes. Si el instalador detecta una integración anterior, ejecuta el programa anterior con `setup --remove` y conserva la carpeta de datos. Si elegiste una carpeta personalizada, define `MEMPHIA_HOME` con esa ruta. Sigue las [instrucciones de instalación desde GitHub](../README.es.md#instalar) y vuelve a comprobar `memphia --version` y `memphia doctor`. Después de la 1.1.2 hace falta `--install` para sustituir la copia de `~/.memphia/bin`. Antes de migrar la base, Memphia guarda una copia verificada en la carpeta de datos.
 
 **Perfiles existentes.** Si la base ya se llama `memphia.db`, conserva su ubicación. Si usa otro prefijo, haz una copia de seguridad y crea `~/.memphia/previous-profile` antes de instalar. Escribe solo el prefijo anterior, por ejemplo `sample` para `~/.sample/sample.db`. Usa minúsculas, dígitos o guiones y empieza por una letra. Conserva este archivo privado para reconocer los identificadores de Git, las exclusiones y las exportaciones del perfil. Comprueba la ruta con `memphia doctor` antes de abrir un chat.
 

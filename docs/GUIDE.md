@@ -8,7 +8,8 @@ Details that you do not need to get started.
 
 | What you see | What to do |
 | --- | --- |
-| The terminal does not find `memphia` | Open a new terminal. If it still fails, repeat the [GitHub installation](../README.md#install) and follow its PATH instructions. |
+| The terminal does not find `memphia` | Open a new terminal. If it still fails, repeat the [GitHub installation](../README.md#install) and follow its PATH instructions. After 1.1.2, `setup` no longer edits the PATH on Windows: it shows the folder to add. |
+| Messages are in English on a Spanish Windows | After 1.1.2 Memphia only reads the variables `LC_ALL`, `LC_MESSAGES` and `LANG`. Run `setx LANG es` and open a new terminal. |
 | `memphia --version` shows another version | Look for other copies with `where.exe memphia` on Windows or `command -v memphia` on macOS and Linux. |
 | `doctor` shows ✗ | Apply the fix on the next line and run it again. |
 | `doctor` asks you to accept the Codex hooks | Type `/hooks` in Codex and accept them. Codex silently skips hooks that are not accepted, disabled or changed since you accepted them. |
@@ -27,14 +28,18 @@ Sentences that start with “Always”, “Never”, “We decided”, “We pre
 Download `memphia-VERSION.tgz` and `SHA256SUMS` from [GitHub releases](https://github.com/pedrovelasquez9/memphia/releases). Verify the SHA-256 checksum and run this command in the download folder, with the actual version.
 
 ```sh
-npx --offline --package=./memphia-VERSION.tgz memphia setup
+npx --offline --package=./memphia-VERSION.tgz memphia setup --install
 ```
 
-Supported systems are Windows x64, macOS Intel and Apple Silicon, and GNU/Linux with glibc on x64 and ARM64. Memphia copies a native executable and no longer needs Node after setup. Use `setup --no-path` to manage the PATH yourself.
+Versions up to 1.1.2 always keep the copy and do not know `--install`. Leave it out for them.
+
+Supported systems are Windows x64, macOS Intel and Apple Silicon, and GNU/Linux with glibc on x64 and ARM64. `--install` copies a native executable to `~/.memphia/bin`, which no longer needs Node. Without it the clients run the program from the folder where npm installed it, for example after `npm install -g`. Use `setup --no-path` to manage the PATH yourself.
+
+`setup` first asks whether to connect the clients and then whether the agents can use the memory tools without asking. Enter alone accepts nothing. `--yes` only answers the first question. Add `--allow-tools` to accept the second one.
 
 ## Update and existing profiles
 
-**Update.** Close your agent sessions. If setup reports an older integration, run its executable with `setup --remove` and keep the data folder. If you chose a custom folder, set `MEMPHIA_HOME` to that path. Follow the [GitHub installation instructions](../README.md#install) and check `memphia --version` and `memphia doctor` again. Before migrating the database, Memphia saves a verified copy in the data directory.
+**Update.** Close your agent sessions. If setup reports an older integration, run its executable with `setup --remove` and keep the data folder. If you chose a custom folder, set `MEMPHIA_HOME` to that path. Follow the [GitHub installation instructions](../README.md#install) and check `memphia --version` and `memphia doctor` again. After 1.1.2, `--install` is needed to replace the copy in `~/.memphia/bin`. Before migrating the database, Memphia saves a verified copy in the data directory.
 
 **Existing profiles.** If your database is already named `memphia.db`, keep its location. If it uses a different prefix, back it up and create `~/.memphia/previous-profile` before setup. Write only the old prefix, for example `sample` for `~/.sample/sample.db`. Use lowercase letters, digits or hyphens, starting with a letter. Keep this private file so Git identifiers, exclusions and exports from that profile remain recognizable. Check the data path with `memphia doctor` before opening a chat.
 

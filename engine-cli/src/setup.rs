@@ -1,7 +1,7 @@
 //! One installation per computer: the executable, the data and the clients that are present.
 use crate::{
     Result, claude_setup,
-    client_hooks::{Installation, executable, find_program},
+    client_hooks::{Installation, TOOLS, executable, find_program, installed_copy},
     codex_setup, display, files, repo, store,
     workflow::prompt,
 };
@@ -11,13 +11,19 @@ use tempfile::NamedTempFile;
 
 #[derive(clap::Args)]
 pub struct Setup {
-    /// Accept without asking
+    /// Connect the clients without asking. The tools keep their permissions
     #[arg(long)]
     yes: bool,
+    /// Let the agents use the memory tools without asking each time
+    #[arg(long)]
+    allow_tools: bool,
+    /// Keep a copy of this program in ~/.memphia/bin, or update it
+    #[arg(long)]
+    install: bool,
     /// Remove Memphia from the clients and keep the memory
     #[arg(long)]
     remove: bool,
-    /// Leave the PATH as it is
+    /// Do not link the command or explain how to add it to the PATH
     #[arg(long)]
     no_path: bool,
 }
@@ -77,11 +83,22 @@ pub fn keep_data_folder() -> Result<Option<String>> {
     Ok(home)
 }
 
-fn accepts(answer: &str) -> bool {
-    matches!(
-        answer.trim().to_lowercase().as_str(),
-        "" | "s" | "si" | "sí" | "y" | "yes"
-    )
+/// Enter alone is not an answer.
+fn answer(text: &str) -> Option<bool> {
+    match text.trim().to_lowercase().as_str() {
+        "s" | "si" | "sí" | "y" | "yes" => Some(true),
+        "n" | "no" => Some(false),
+        _ => None,
+    }
+}
+/// Without a clear answer nothing is accepted.
+fn ask(question: &str) -> Result<bool> {
+    for _ in 0..3 {
+        if let Some(accepted) = answer(&prompt(question)?) {
+            return Ok(accepted);
+        }
+    }
+    Ok(false)
 }
 
 /// Returns the text to show and whether everything went well.
@@ -105,21 +122,36 @@ pub fn run(arguments: &Setup, json: bool) -> Result<(String, bool)> {
         .into());
     }
     kept?;
-    if !arguments.yes && !confirmed(&clients, json)? {
-        return Err(say!("Nothing was changed", "No se ha cambiado nada").into());
+    if !arguments.install {
+        can_run_from_here()?;
     }
-    let target = executable()?;
-    place(&target)?;
+    let mut allow_tools = arguments.allow_tools.then_some(true);
+    if !arguments.yes {
+        if !confirmed(&clients, arguments, json)? {
+            return Err(say!("Nothing was changed", "No se ha cambiado nada").into());
+        }
+        if allow_tools.is_none() {
+            allow_tools = Some(tools_allowed()?);
+        }
+    }
+    let copy = installed_copy()?;
+    if arguments.install {
+        place(&copy)?;
+    }
+    let installation = Installation {
+        allow_tools,
+        ..Installation::current()?
+    };
     let data = store::initialize()?;
-    let installation = Installation::current()?;
     let mut steps = vec![];
     for client in &clients {
         let outcome = (client.install)(&installation);
         steps.push((client.name, (client.reminder)(&installation), outcome));
     }
     let mut pending = None;
-    if !arguments.no_path {
-        match path_entry(&target, true) {
+    // A program that npm keeps already has its command.
+    if !arguments.no_path && copy.is_file() {
+        match path_entry(&copy, true) {
             Ok(Some(line)) => pending = Some(format!("! {line}")),
             outcome => steps.push((
                 say!("memphia command", "Comando memphia"),
@@ -133,6 +165,15 @@ pub fn run(arguments: &Setup, json: bool) -> Result<(String, bool)> {
     }
     let (mut lines, done) = report(&steps);
     lines.extend(pending);
+    if allow_tools.is_none() {
+        lines.push(
+            say!(
+                "· The permissions of the memory tools did not change. To let the agents use them without asking: memphia setup --allow-tools",
+                "· Los permisos de las herramientas de memoria no han cambiado. Para que los agentes las usen sin preguntar: memphia setup --allow-tools"
+            )
+            .into(),
+        );
+    }
     if done {
         lines.push(
             say!(
@@ -170,7 +211,7 @@ fn report(steps: &[Step]) -> (Vec<String>, bool) {
     (lines.collect(), done)
 }
 
-fn confirmed(clients: &[&Client], json: bool) -> Result<bool> {
+fn confirmed(clients: &[&Client], arguments: &Setup, json: bool) -> Result<bool> {
     if json || !std::io::stdin().is_terminal() {
         return Err(say!(
             "Run memphia setup in a terminal or add --yes to accept",
@@ -179,31 +220,86 @@ fn confirmed(clients: &[&Client], json: bool) -> Result<bool> {
         .into());
     }
     let names: Vec<_> = clients.iter().map(|client| client.name).collect();
+    let program = if arguments.install {
+        installed_copy()?
+    } else {
+        executable()?
+    };
     println!(
         "{}",
         text!(
             "Found: {}
-Memphia will save and read memory in your Git repositories without asking you.
+Their user settings will get an MCP server and hooks. The hooks run this program when a session starts, with each message, after a file is read or edited and at the end of each turn: {}
+Memphia will save and read memory in your Git repositories.
 Direct project instructions can become active rules without another confirmation.
 Retrieved text reaches the model provider.
 To exclude a repository, run memphia off inside it.",
             "Encontrados: {}
-Memphia podrá guardar y consultar memoria en tus repositorios Git sin preguntarte.
+En su configuración de usuario se añadirán un servidor MCP y hooks. Los hooks ejecutan este programa al empezar una sesión, con cada mensaje, tras leer o editar un archivo y al final de cada turno: {}
+Memphia podrá guardar y consultar memoria en tus repositorios Git.
 Las instrucciones directas de proyecto pueden activarse como reglas sin otra confirmación.
 Los textos recuperados llegan al proveedor del modelo.
 Para excluir un repositorio, usa memphia off dentro de él.",
-            names.join(", ")
+            names.join(", "),
+            files::json_path(&program)?
         )
     );
-    Ok(accepts(&prompt(say!(
-        "Continue? [Y/n]",
-        "¿Continuar? [S/n]"
-    ))?))
+    ask(say!("Connect them? [y/n]", "¿Conectarlos? [s/n]"))
+}
+fn tools_allowed() -> Result<bool> {
+    println!(
+        "{}",
+        text!(
+            "The agents can use {} without asking you each time. If you say no, each client asks as usual.",
+            "Los agentes pueden usar {} sin preguntarte cada vez. Si dices que no, cada cliente pregunta como de costumbre.",
+            TOOLS.join(", ")
+        )
+    );
+    ask(say!(
+        "Allow these tools? [y/n]",
+        "¿Permitir estas herramientas? [s/n]"
+    ))
+}
+
+fn same_program(target: &Path) -> Result<bool> {
+    let source = env::current_exe()?.canonicalize()?;
+    let same = target.canonicalize().is_ok_and(|target| target == source);
+    Ok(same || fs::read(&source)? == fs::read(target).unwrap_or_default())
+}
+/// Folders that npx and pnpm dlx may empty at any time.
+fn is_temporary(program: &Path) -> bool {
+    program
+        .components()
+        .any(|part| part.as_os_str() == "_npx" || part.as_os_str() == "dlx")
+}
+/// Without `--install` the clients run this same file, so it must stay where it is.
+fn can_run_from_here() -> Result<()> {
+    let copy = installed_copy()?;
+    if copy.is_file() {
+        if same_program(&copy)? {
+            return Ok(());
+        }
+        return Err(text!(
+            "The clients run another copy of Memphia, in {}. To replace it with this one: memphia setup --install",
+            "Los clientes ejecutan otra copia de Memphia, en {}. Para sustituirla por esta: memphia setup --install",
+            files::json_path(&copy)?
+        )
+        .into());
+    }
+    if is_temporary(&env::current_exe()?.canonicalize()?) {
+        return Err(text!(
+            "This program is in a temporary folder. Install the package with npm install -g and run memphia setup, or repeat with setup --install to keep a copy in {}",
+            "Este programa está en una carpeta temporal. Instala el paquete con npm install -g y ejecuta memphia setup, o repite con setup --install para guardar una copia en {}",
+            files::json_path(&copy)?
+        )
+        .into());
+    }
+    Ok(())
 }
 
 fn remove(clients: &[&Client], arguments: &Setup, json: bool) -> Result<(String, bool)> {
     let installation = Installation::current()?;
-    let target = executable()?;
+    let copy = installed_copy()?;
     let mut steps = vec![];
     for client in clients {
         steps.push((
@@ -212,17 +308,25 @@ fn remove(clients: &[&Client], arguments: &Setup, json: bool) -> Result<(String,
             (client.uninstall)(&installation),
         ));
     }
+    let mut pending = None;
     if !arguments.no_path {
-        let outcome = path_entry(&target, false).map(|_| ());
-        steps.push(("PATH", say!(" · removed", " · retirado"), outcome));
+        match path_entry(&copy, false) {
+            Ok(Some(line)) => pending = Some(format!("! {line}")),
+            outcome => steps.push((
+                "PATH",
+                say!(" · removed", " · retirado"),
+                outcome.map(|_| ()),
+            )),
+        }
     }
     let (mut lines, done) = report(&steps);
+    lines.extend(pending);
     let data = repo::database(None, true)?;
     let data = files::json_path(data.parent().ok_or(say!("Invalid path", "Ruta inválida"))?)?;
     lines.push(text!(
         "The memory stays in {data} and the program in {}. You can delete them yourself.",
         "La memoria se conserva en {data} y el programa en {}. Puedes borrarlos a mano.",
-        files::json_path(&target)?
+        installation.executable
     ));
     let result = json!({"complete":done,"data":data});
     Ok((display(json, result, lines.join("\n")), done))
@@ -244,8 +348,7 @@ fn place(target: &Path) -> Result<()> {
             let _ = fs::remove_file(entry.path());
         }
     }
-    let same = target.canonicalize().is_ok_and(|target| target == source);
-    if same || fs::read(&source)? == fs::read(target).unwrap_or_default() {
+    if same_program(target)? {
         return Ok(());
     }
     let copy = NamedTempFile::new_in(folder)?.into_temp_path();
@@ -269,56 +372,23 @@ fn on_path(folder: &Path) -> bool {
     env::split_paths(&path).any(|entry| entry == folder)
 }
 
-/// Returns what the person has to do when it cannot be done here.
+/// Returns what the person has to do. Memphia never edits the PATH of Windows.
 #[cfg(windows)]
 fn path_entry(target: &Path, add: bool) -> Result<Option<String>> {
-    edit_path(
-        "Environment",
-        target
-            .parent()
-            .ok_or(say!("Invalid path", "Ruta inválida"))?,
-        add,
-    )?;
-    Ok(None)
-}
-
-/// Keeps the variables and the type of the saved value, which `setx` would lose.
-#[cfg(windows)]
-fn edit_path(key: &str, folder: &Path, add: bool) -> Result<()> {
-    const SCRIPT: &str = r"
-$ErrorActionPreference = 'Stop'
-$key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($env:MEMPHIA_KEY)
-$path = [string]$key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
-$kind = if ($key.GetValueNames() -contains 'Path') { $key.GetValueKind('Path') } else { 'ExpandString' }
-$entries = @($path -split ';')
-$present = @($entries | Where-Object { $_.TrimEnd('\') -eq $env:MEMPHIA_ENTRY }).Count -gt 0
-if ($env:MEMPHIA_ADD -eq 'yes' -and -not $present) {
-  $path = if ($path) { $path.TrimEnd(';') + ';' + $env:MEMPHIA_ENTRY } else { $env:MEMPHIA_ENTRY }
-} elseif ($env:MEMPHIA_ADD -ne 'yes' -and $present) {
-  $path = @($entries | Where-Object { $_.TrimEnd('\') -ne $env:MEMPHIA_ENTRY }) -join ';'
-} else { exit 0 }
-$key.SetValue('Path', $path, $kind)
-[Environment]::SetEnvironmentVariable('MEMPHIA_PATH_CHANGED', $null, 'User')
-";
-    let system =
-        env::var_os("SystemRoot").ok_or(say!("SystemRoot is missing", "Falta SystemRoot"))?;
-    let shell = Path::new(&system).join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
-    let folder = files::json_path(folder)?.replace('/', "\\");
-    let output = std::process::Command::new(shell)
-        .args(["-NoProfile", "-NonInteractive", "-Command", SCRIPT])
-        .env("MEMPHIA_KEY", key)
-        .env("MEMPHIA_ENTRY", &folder)
-        .env("MEMPHIA_ADD", if add { "yes" } else { "no" })
-        .stdin(std::process::Stdio::null())
-        .output()?;
-    if output.status.success() {
-        return Ok(());
+    let folder = target
+        .parent()
+        .ok_or(say!("Invalid path", "Ruta inválida"))?;
+    let shown = files::json_path(folder)?.replace('/', "\\");
+    if add {
+        return Ok(find_program("memphia").is_none().then(|| text!(
+            "To use the memphia command, open “Edit environment variables for your account” in Windows and add this folder to Path: {shown}",
+            "Para usar el comando memphia, abre «Editar las variables de entorno de esta cuenta» en Windows y añade esta carpeta a Path: {shown}"
+        )));
     }
-    Err(text!(
-        "the PATH could not be changed. Add this folder yourself: {folder}",
-        "no se pudo cambiar el PATH. Hazlo a mano con esta carpeta: {folder}"
-    )
-    .into())
+    Ok(on_path(folder).then(|| text!(
+        "This folder is still in your PATH. If you delete the program, remove it there too: {shown}",
+        "Esta carpeta sigue en tu PATH. Si borras el programa, quítala también de ahí: {shown}"
+    )))
 }
 
 /// Uses the folder that most systems already search. It never edits the files of the shell.
@@ -350,62 +420,20 @@ fn path_entry(target: &Path, add: bool) -> Result<Option<String>> {
     )))
 }
 
-/// The command may exist although this terminal was opened before `setup`.
-pub fn command_available() -> bool {
-    find_program("memphia").is_some()
-        || executable().is_ok_and(|target| target.parent().is_some_and(on_path))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn enter_means_yes() {
-        for yes in ["", "s", "S", "Sí", " si ", "y"] {
-            assert!(accepts(yes), "{yes}");
+    fn only_a_clear_answer_counts() {
+        for yes in ["s", "S", "Sí", " si ", "y"] {
+            assert_eq!(answer(yes), Some(true), "{yes}");
         }
-        for no in ["n", "no", "x", "PERMITIR"] {
-            assert!(!accepts(no), "{no}");
+        for no in ["n", "no"] {
+            assert_eq!(answer(no), Some(false), "{no}");
         }
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn the_saved_path_keeps_its_variables() {
-        let key = format!(r"Software\MemphiaTest-{}", std::process::id());
-        let registry = |arguments: &[&str]| {
-            let output = std::process::Command::new("reg")
-                .args(arguments)
-                .output()
-                .unwrap();
-            String::from_utf8_lossy(&output.stdout).into_owned()
-        };
-        let full = format!(r"HKCU\{key}");
-        let original = r"%USERPROFILE%\bin;C:\Other";
-        registry(&[
-            "add",
-            &full,
-            "/v",
-            "Path",
-            "/t",
-            "REG_EXPAND_SZ",
-            "/d",
-            original,
-            "/f",
-        ]);
-        let saved = || registry(&["query", &full, "/v", "Path"]);
-        let folder = Path::new(r"C:\Users\someone\.memphia\bin");
-        edit_path(&key, folder, true).unwrap();
-        edit_path(&key, folder, true).unwrap();
-        let added = saved();
-        edit_path(&key, folder, false).unwrap();
-        let removed = saved();
-        registry(&["delete", &full, "/f"]);
-        assert!(added.contains(&format!(
-            r"REG_EXPAND_SZ    {original};C:\Users\someone\.memphia\bin"
-        )));
-        assert_eq!(added.matches(".memphia").count(), 1);
-        assert!(removed.trim_end().ends_with(original), "{removed}");
+        for unclear in ["", " ", "x", "PERMITIR"] {
+            assert_eq!(answer(unclear), None, "{unclear}");
+        }
     }
 }

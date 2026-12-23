@@ -1,7 +1,7 @@
 //! People read Memphia in the language of their computer. Agents always get English, which takes
 //! fewer tokens.
 use clap::Command;
-use std::{env, process::Stdio, sync::OnceLock};
+use std::{env, sync::OnceLock};
 
 static SPANISH: OnceLock<bool> = OnceLock::new();
 
@@ -44,25 +44,6 @@ fn locale() -> Option<String> {
     ["LC_ALL", "LC_MESSAGES", "LANG"]
         .into_iter()
         .find_map(|name| env::var(name).ok().filter(|value| !value.is_empty()))
-        .or_else(windows_locale)
-}
-fn windows_locale() -> Option<String> {
-    if !cfg!(windows) {
-        return None;
-    }
-    let program = std::path::PathBuf::from(env::var_os("SystemRoot")?).join("System32/reg.exe");
-    let output = std::process::Command::new(program)
-        .args([
-            "query",
-            r"HKCU\Control Panel\International",
-            "/v",
-            "LocaleName",
-        ])
-        .stdin(Stdio::null())
-        .output()
-        .ok()?;
-    let text = String::from_utf8_lossy(&output.stdout).into_owned();
-    text.split_whitespace().last().map(str::to_owned)
 }
 
 /// The core has no input or output, so its messages are translated here.
@@ -325,7 +306,22 @@ const HELP: &[(&str, &str)] = &[
         "Remove Memphia from the clients and keep the memory",
         "Retira Memphia de los clientes y conserva la memoria",
     ),
-    ("Leave the PATH as it is", "No cambia el PATH"),
+    (
+        "Do not link the command or explain how to add it to the PATH",
+        "No enlaza el comando ni explica cómo añadirlo al PATH",
+    ),
+    (
+        "Connect the clients without asking. The tools keep their permissions",
+        "Conecta los clientes sin preguntar. Las herramientas conservan sus permisos",
+    ),
+    (
+        "Let the agents use the memory tools without asking each time",
+        "Permite a los agentes usar las herramientas de memoria sin preguntar cada vez",
+    ),
+    (
+        "Keep a copy of this program in ~/.memphia/bin, or update it",
+        "Guarda una copia de este programa en ~/.memphia/bin o la actualiza",
+    ),
     (
         "Defaults to the task of the current branch. Required on detached HEAD",
         "Si se omite, usa la tarea de la rama actual. Obligatorio con HEAD separado",

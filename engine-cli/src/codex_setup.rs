@@ -14,6 +14,7 @@ use std::{
 
 const BEGIN: &str = "# memphia:begin\n";
 const END: &str = "# memphia:end\n";
+const TOOL: &str = "[mcp_servers.memphia.tools.";
 const HOOKS: [Hook; 4] = [
     ("SessionStart", None),
     ("UserPromptSubmit", None),
@@ -46,7 +47,8 @@ fn quoted(value: &str) -> String {
     }
 }
 
-fn block(memphia: &Installation, with_hooks: bool) -> String {
+/// `own` holds the tables of the previous installation, with the permissions of its tools.
+fn block(memphia: &Installation, with_hooks: bool, own: &str) -> String {
     let executable = quoted(&memphia.executable);
     // No cwd: Codex then starts the server in the folder of each chat. A relative one
     // resolves from its own process, which one app shares between projects.
@@ -55,10 +57,17 @@ fn block(memphia: &Installation, with_hooks: bool) -> String {
     if let Some(home) = &memphia.home {
         block.push_str(&format!("env = {{ MEMPHIA_HOME = {} }}\n", quoted(home)));
     }
-    for tool in TOOLS {
-        block.push_str(&format!(
-            "[mcp_servers.memphia.tools.{tool}]\napproval_mode = 'approve'\n"
-        ));
+    match memphia.allow_tools {
+        Some(true) => {
+            for tool in TOOLS {
+                block.push_str(&format!("{TOOL}{tool}]\napproval_mode = 'approve'\n"));
+            }
+        }
+        Some(false) => (),
+        None => {
+            let saved = tables(own);
+            block.extend(saved.into_iter().filter(|table| table.starts_with(TOOL)));
+        }
     }
     if with_hooks {
         let command = quoted(&command(memphia));
@@ -104,17 +113,29 @@ fn split(text: &str) -> Result<Split> {
             if note { &mut rest } else { &mut own }.push_str(line);
         }
     }
-    // A permission saved outside the marks would be left without its server.
+    // Codex may save a permission outside the marks, where it would be left without its server.
     for table in tables(after) {
         if !is_server(&table) {
             rest.push_str(&table);
+            continue;
         }
+        let lines = table.split_inclusive('\n');
+        own.extend(lines.filter(|line| !line.trim().is_empty()));
     }
     Ok(Split { rest, own })
 }
 fn is_server(table: &str) -> bool {
     let table = table.trim_start();
     table.starts_with("[mcp_servers.memphia]") || table.starts_with("[mcp_servers.memphia.")
+}
+/// Codex may save the tables in another order.
+fn same_tables(one: &str, other: &str) -> bool {
+    let sorted = |text| {
+        let mut tables = tables(text);
+        tables.sort();
+        tables
+    };
+    sorted(one) == sorted(other)
 }
 /// Each hook stays with the event that contains it.
 fn tables(text: &str) -> Vec<String> {
@@ -203,8 +224,8 @@ impl Files {
             )
             .into());
         }
-        let block = block(memphia, inline);
-        let config = if format!("{BEGIN}{own}{END}") == block {
+        let block = block(memphia, inline, &own);
+        let config = if same_tables(&format!("{BEGIN}{own}{END}"), &block) {
             saved
         } else {
             let separator = if rest.is_empty() || rest.ends_with('\n') {
@@ -250,7 +271,7 @@ pub fn install(memphia: &Installation) -> Result<()> {
             "{error}. Nothing was changed. Add this to {}:\n{}",
             "{error}. No se ha cambiado nada. Añade esto en {}:\n{}",
             files.config.name(),
-            block(memphia, true)
+            block(memphia, true, "")
         )
     })?;
     files.write_config(&plan.config)?;
@@ -402,9 +423,26 @@ mod tests {
         );
         let parts = split(&text).unwrap();
         assert_eq!(parts.rest, format!("model = 'x'\n{other}[last]\n"));
-        assert_eq!(parts.own, own);
+        assert_eq!(
+            parts.own,
+            format!("{own}[mcp_servers.memphia.tools.propose]\nb = 1\n")
+        );
         assert_eq!(split("model = 'x'\n").unwrap().rest, "model = 'x'\n");
         assert!(split(BEGIN).is_err());
+    }
+
+    #[test]
+    fn the_answer_about_the_tools_is_applied() {
+        let saved = "[mcp_servers.memphia.tools.recall]\napproval_mode = 'approve'\n";
+        let approved = |allow_tools| {
+            let memphia = Installation {
+                allow_tools,
+                executable: "/bin/memphia".into(),
+                home: None,
+            };
+            block(&memphia, false, saved).matches("'approve'").count()
+        };
+        assert_eq!([Some(true), Some(false), None].map(approved), [6, 0, 1]);
     }
 
     #[test]

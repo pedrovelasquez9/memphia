@@ -58,6 +58,9 @@ impl Clients {
         fs::write(self.path(name), text).unwrap();
     }
     fn setup(&self, extra: &[&str], code: i32) -> String {
+        self.plain_setup(&[&["--install", "--allow-tools"], extra].concat(), code)
+    }
+    fn plain_setup(&self, extra: &[&str], code: i32) -> String {
         let arguments = [&["setup", "--no-path", "--yes"], extra].concat();
         shown(&self.lab.run(&arguments, "", code))
     }
@@ -420,7 +423,7 @@ fn replaces_the_program_while_it_runs() {
 fn doctor_names_the_fix() {
     let clients = Clients::new();
     let before = clients.doctor(1);
-    assert!(before.contains("no está instalado") && before.contains("→ memphia setup"));
+    assert!(before.contains("no está registrado") && before.contains("→ memphia setup"));
     assert!(!clients.path("data").exists());
 
     clients.setup(&[], 0);
@@ -526,7 +529,7 @@ fn unusual_user_folders_and_marked_files_still_install() {
     let install = |user: &str, extra: &[&str]| {
         let folder = clients.path(user);
         fs::create_dir_all(&folder).unwrap();
-        let arguments = [&["setup", "--no-path", "--yes"], extra].concat();
+        let arguments = [&["setup", "--no-path", "--yes", "--install"], extra].concat();
         let output = clients
             .lab
             .command(&arguments)
@@ -560,4 +563,100 @@ fn unusual_user_folders_and_marked_files_still_install() {
     install("us$er", &[]);
     assert!(clients.path("data/bin").join(program).is_file());
     assert!(!clients.path("us$er/.memphia").exists());
+}
+
+const FILES: [&str; 3] = [
+    "claude/settings.json",
+    "codex/config.toml",
+    "codex/hooks.json",
+];
+
+#[test]
+fn by_default_it_runs_in_place_and_the_tools_still_ask() {
+    let clients = Clients::new();
+    let shown = clients.plain_setup(&[], 0);
+    assert!(shown.contains("--allow-tools"), "{shown}");
+    assert!(!clients.program().exists());
+    let program = fs::canonicalize(env!("CARGO_BIN_EXE_memphia")).unwrap();
+    let program = program.to_str().unwrap().replace('\\', "/");
+    let program = program.trim_start_matches("//?/");
+    let [settings, config, hooks] = FILES.map(|file| clients.read(file));
+    assert!(settings.contains(program) && config.contains(program) && hooks.contains(program));
+    assert!(!settings.contains("permissions") && !config.contains("approval_mode"));
+    clients.registered(program);
+    let healthy = clients.doctor(0);
+    assert!(!healthy.contains('✗'), "{healthy}");
+
+    // Codex may save the choice of the person outside the block.
+    let chosen = "[mcp_servers.memphia.tools.recall]\napproval_mode = \"approve\"\n";
+    clients.write("codex/config.toml", &format!("{config}\n{chosen}"));
+    let before = FILES.map(|file| clients.read(file));
+    clients.doctor(0);
+    clients.plain_setup(&[], 0);
+    assert_eq!(FILES.map(|file| clients.read(file)), before);
+
+    clients.plain_setup(&["--allow-tools"], 0);
+    let config = clients.read("codex/config.toml");
+    assert_eq!(config.matches("approval_mode = 'approve'").count(), 6);
+    assert_eq!(config.matches("tools.recall]").count(), 1);
+    assert!(clients.read(FILES[0]).contains("mcp__memphia__recall"));
+    let before = FILES.map(|file| clients.read(file));
+    clients.plain_setup(&[], 0);
+    assert_eq!(FILES.map(|file| clients.read(file)), before);
+}
+
+#[test]
+fn another_copy_is_only_replaced_on_request() {
+    let clients = Clients::new();
+    fs::create_dir_all(clients.program().parent().unwrap()).unwrap();
+    fs::write(clients.program(), "older").unwrap();
+    assert!(clients.plain_setup(&[], 1).contains("setup --install"));
+    assert_eq!(fs::read(clients.program()).unwrap(), b"older");
+    assert!(!clients.path(FILES[0]).exists() && !clients.path("data").exists());
+    clients.plain_setup(&["--install"], 0);
+    assert_ne!(fs::read(clients.program()).unwrap(), b"older");
+}
+
+#[test]
+fn a_temporary_folder_needs_a_copy() {
+    let clients = Clients::new();
+    let folder = clients.path("cache/_npx/1");
+    fs::create_dir_all(&folder).unwrap();
+    let program = folder.join(clients.program().file_name().unwrap());
+    fs::copy(env!("CARGO_BIN_EXE_memphia"), &program).unwrap();
+    let setup = |extra: &[&str]| {
+        let base = clients.lab.command(&[]);
+        let variables = base
+            .get_envs()
+            .filter_map(|(name, value)| Some((name, value?)));
+        std::process::Command::new(&program)
+            .args([&["setup", "--no-path", "--yes"], extra].concat())
+            .current_dir(&clients.lab.repo)
+            .envs(variables)
+            .output()
+            .unwrap()
+    };
+    let refused = setup(&[]);
+    assert!(!refused.status.success() && shown(&refused).contains("carpeta temporal"));
+    assert!(!clients.path(FILES[0]).exists() && !clients.path("data").exists());
+    let output = setup(&["--install"]);
+    assert!(output.status.success(), "{output:?}");
+    assert!(clients.program().is_file());
+    assert!(!clients.read(FILES[0]).contains("_npx"));
+}
+
+#[test]
+fn a_program_that_moved_replaces_its_own_entries() {
+    let clients = Clients::new();
+    clients.setup(&[], 0);
+    let current = FILES.map(|file| clients.read(file));
+    let old = clients.command().replace("/.memphia/bin/", "/node/v20/");
+    for (file, text) in FILES.iter().zip(&current) {
+        clients.write(file, &text.replace(&clients.command(), &old));
+    }
+    clients.registered(&old);
+    clients.setup(&[], 0);
+    assert_eq!(FILES.map(|file| clients.read(file)), current);
+    let calls = clients.calls();
+    assert!(calls.contains("mcp remove memphia") && calls.matches("mcp add").count() == 2);
 }

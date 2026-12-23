@@ -1,8 +1,7 @@
 //! User-level connection with Claude Code. The client registers the server with its own command.
 use crate::{
     Result,
-    client_hooks::{Hook, Installation, SharedFile, TOOLS, executable, find_program},
-    files,
+    client_hooks::{Hook, Installation, SharedFile, TOOLS, find_program, is_memphia},
     json_edit::Document,
     repo::user_folder,
 };
@@ -46,8 +45,8 @@ fn registered() -> Result<Value> {
 /// Data folder of the current installation. The outer `None` means that there is none.
 pub fn saved_home() -> Result<Option<Option<String>>> {
     let server = registered()?["memphia"].clone();
-    let own = server["command"] == json!(files::portable(&executable()?)?);
-    Ok(own.then(|| server["env"]["MEMPHIA_HOME"].as_str().map(str::to_owned)))
+    Ok(is_memphia(&server["command"])
+        .then(|| server["env"]["MEMPHIA_HOME"].as_str().map(str::to_owned)))
 }
 
 fn run(arguments: &[&str]) -> Result<Output> {
@@ -98,7 +97,7 @@ fn register(memphia: &Installation) -> Result<bool> {
         return Ok(false);
     }
     if !saved.is_null() {
-        if saved["command"] != json!(memphia.executable) {
+        if !is_memphia(&saved["command"]) {
             return Err(say!(
                 "There is already another server called memphia. Check it with: claude mcp get memphia",
                 "Ya hay otro servidor llamado memphia. Revísalo con: claude mcp get memphia"
@@ -134,9 +133,27 @@ fn permissions() -> [Value; 6] {
 }
 fn add(memphia: &Installation, document: &mut Document) -> Result<()> {
     memphia.add_hooks(document, &HOOKS, &memphia.command())?;
+    match memphia.allow_tools {
+        Some(true) => {
+            for rule in permissions() {
+                if !document.elements(&PERMISSIONS)?.contains(&rule) {
+                    document.append(&PERMISSIONS, &rule)?;
+                }
+            }
+            Ok(())
+        }
+        Some(false) => remove_permissions(document),
+        None => Ok(()),
+    }
+}
+fn remove_permissions(document: &mut Document) -> Result<()> {
     for rule in permissions() {
-        if !document.elements(&PERMISSIONS)?.contains(&rule) {
-            document.append(&PERMISSIONS, &rule)?;
+        while let Some(index) = document
+            .elements(&PERMISSIONS)?
+            .iter()
+            .position(|saved| *saved == rule)
+        {
+            document.remove(&PERMISSIONS, index)?;
         }
     }
     Ok(())
@@ -182,18 +199,10 @@ pub fn uninstall(memphia: &Installation) -> Result<()> {
     if file.current.is_some() {
         let mut document = file.document()?;
         memphia.remove_hooks(&mut document)?;
-        for rule in permissions() {
-            while let Some(index) = document
-                .elements(&PERMISSIONS)?
-                .iter()
-                .position(|saved| *saved == rule)
-            {
-                document.remove(&PERMISSIONS, index)?;
-            }
-        }
+        remove_permissions(&mut document)?;
         file.write((!document.is_empty()?).then_some(document.text()))?;
     }
-    if registered()?["memphia"]["command"] == json!(memphia.executable) {
+    if is_memphia(&registered()?["memphia"]["command"]) {
         unregister()?;
     }
     Ok(())
@@ -229,8 +238,8 @@ pub fn check(memphia: &Installation) -> Result<()> {
     add(memphia, &mut expected)?;
     if expected.text() != document.text() {
         return Err(say!(
-            "hooks or permissions are missing in settings.json",
-            "faltan hooks o permisos en settings.json"
+            "the hooks are missing in settings.json",
+            "faltan los hooks en settings.json"
         )
         .into());
     }

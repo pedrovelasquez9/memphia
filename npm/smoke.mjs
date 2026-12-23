@@ -69,7 +69,7 @@ try {
     console.log(platform, result.version, result.sha256);
     const installed = join(bin, exe);
     const cli = (...args) => run(installed, args);
-    const setup = ["setup", "--yes", "--no-path"];
+    const setup = ["setup", "--install", "--yes", "--no-path"];
     const launcher = join(home, "node_modules", "memphia", "memphia.js");
     const install = (...args) => run(process.execPath, [launcher, ...setup, ...args]);
     for (const dir of [repo, other]) {
@@ -91,6 +91,11 @@ try {
       renameSync(join(repo, ".git", "memphia-id"), join(repo, ".git", "sample-id"));
       writeFileSync(join(current, "previous-profile"), "sample");
     }
+    // Without arguments it only shows a summary.
+    const before = readFileSync(config, "utf8");
+    npm("exec", "--offline", "--yes", registry ? "--package=memphia" : "--package=./candidate.tgz", "--", "memphia");
+    assert.equal(readFileSync(config, "utf8"), before);
+    assert(!existsSync(installed) && !existsSync(join(codex, "hooks.json")));
     // Resolve the README command from the verified cache before any local installation.
     if (registry) npm("exec", "--offline", "--yes", "--", "memphia", ...setup);
     else npm("exec", "--offline", "--yes", "--package=./candidate.tgz", "--", "memphia", ...setup);

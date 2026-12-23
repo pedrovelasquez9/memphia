@@ -17,9 +17,6 @@ if (!windows) {
     chmodSync(program, 0o755);
   } catch {}
 }
-const given = process.argv.slice(2);
-const { status, error } = spawnSync(program, given.length ? given : ["setup"], {
-  stdio: "inherit",
-});
+const { status, error } = spawnSync(program, process.argv.slice(2), { stdio: "inherit" });
 if (error) console.error(`memphia: ${error.message}`);
 process.exitCode = status ?? 1;

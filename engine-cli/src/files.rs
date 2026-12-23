@@ -49,8 +49,8 @@ pub fn portable(path: &Path) -> Result<String> {
     // The clients run the program through a shell, inside double quotes.
     if path.contains(['"', '$', '\u{60}', '\n', '\r', '\\', '%']) {
         return Err(text!(
-            "The clients cannot run a program in {path}. Set MEMPHIA_HOME to a folder without $ or % and run memphia setup again",
-            "Los clientes no pueden ejecutar un programa en {path}. Define MEMPHIA_HOME con una carpeta sin $ ni % y repite memphia setup"
+            "The clients cannot run a program in {path}. Set MEMPHIA_HOME to a folder without $ or % and run memphia setup --install",
+            "Los clientes no pueden ejecutar un programa en {path}. Define MEMPHIA_HOME con una carpeta sin $ ni % y ejecuta memphia setup --install"
         )
         .into());
     }

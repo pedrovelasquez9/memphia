@@ -1,10 +1,10 @@
 //! Compares what is installed with what `setup` would leave. It never changes anything.
 use crate::{
     Result,
-    client_hooks::{Installation, executable},
+    client_hooks::{Installation, executable, find_program},
     display, files,
     repo::{Repo, chosen_home, repositories},
-    setup::{CLIENTS, command_available, keep_data_folder},
+    setup::{CLIENTS, keep_data_folder},
     store,
 };
 use serde_json::{Value, json};
@@ -252,32 +252,23 @@ fn server_answers(can_query: bool) -> Result<bool> {
 /// Returns the text to show and whether everything is right.
 pub fn run(json: bool) -> Result<(String, bool)> {
     let mut report = Report::default();
-    let program = executable()?;
-    if program.is_file() {
-        let text = format!(
-            "Memphia {} · {}",
-            env!("CARGO_PKG_VERSION"),
-            files::json_path(&program)?
-        );
-        report.add(State::Good, text, None);
-        if !command_available() {
-            report.add(
-                State::Note,
-                say!(
-                    "This terminal does not find the memphia command",
-                    "Esta terminal no encuentra el comando memphia"
-                ),
-                Some(say!("open a new terminal", "abre una terminal nueva")),
-            );
-        }
-    } else {
+    let text = format!(
+        "Memphia {} · {}",
+        env!("CARGO_PKG_VERSION"),
+        files::json_path(&executable()?)?
+    );
+    report.add(State::Good, text, None);
+    if find_program("memphia").is_none() {
         report.add(
-            State::Bad,
+            State::Note,
             say!(
-                "Memphia is not installed on this computer",
-                "Memphia no está instalado en este equipo"
+                "This terminal does not find the memphia command",
+                "Esta terminal no encuentra el comando memphia"
             ),
-            Some("memphia setup"),
+            Some(say!(
+                "open a new terminal. If it still fails, add the folder of the program to your PATH",
+                "abre una terminal nueva. Si sigue igual, añade la carpeta del programa a tu PATH"
+            )),
         );
     }
     match keep_data_folder() {
@@ -303,23 +294,21 @@ pub fn run(json: bool) -> Result<(String, bool)> {
         can_query,
     } = project();
     report.add(state, text, None);
-    if program.is_file() {
-        if server_answers(can_query).unwrap_or(false) {
-            report.add(
-                State::Good,
-                say!("The server answers", "El servidor responde"),
-                None,
-            );
-        } else {
-            report.add(
-                State::Bad,
-                say!("The server does not answer", "El servidor no responde"),
-                Some(say!(
-                    "fix the points above or run memphia setup",
-                    "corrige los puntos anteriores o ejecuta memphia setup"
-                )),
-            );
-        }
+    if server_answers(can_query).unwrap_or(false) {
+        report.add(
+            State::Good,
+            say!("The server answers", "El servidor responde"),
+            None,
+        );
+    } else {
+        report.add(
+            State::Bad,
+            say!("The server does not answer", "El servidor no responde"),
+            Some(say!(
+                "fix the points above or run memphia setup",
+                "corrige los puntos anteriores o ejecuta memphia setup"
+            )),
+        );
     }
     report.add(
         State::Note,

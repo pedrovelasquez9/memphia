@@ -8,14 +8,18 @@ Sigue la [guía de instalación con npm](../README.es.md#instalar) y abre una te
 
 | Comando | Resultado |
 | --- | --- |
-| `memphia setup` | Instala o actualiza. Copia el programa a `~/.memphia/bin` y conecta los clientes que encuentre. |
-| `memphia setup --yes` | Igual, sin preguntar. |
-| `memphia setup --no-path` | Igual, sin cambiar el PATH. |
+| `memphia setup` | Conecta los clientes que encuentre con este programa, sin copiarlo. Pregunta por la conexión y, aparte, por los permisos de las herramientas. |
+| `memphia setup --install` | Igual, con una copia en `~/.memphia/bin`. También actualiza la copia. Es necesario al usar `npx`. |
+| `memphia setup --yes` | Conecta sin preguntar y deja los permisos como están. |
+| `memphia setup --allow-tools` | Permite a los agentes usar las herramientas de memoria sin preguntar. |
+| `memphia setup --no-path` | No enlaza el comando ni explica cómo añadirlo al PATH. |
 | `memphia setup --remove` | Retira solo lo que añadió Memphia. |
 | `memphia --version` | Muestra la versión que ejecuta esta terminal. |
 | `memphia doctor` | Comprueba cada punto e indica cómo arreglarlo. No cambia nada. |
 
-Los agentes pueden usar `remember`, `checkpoint`, `recall`, `search`, `resume` y `explain` sin preguntarte. Las instrucciones directas respaldadas por el turno pueden activarse sin confirmación. Las propuestas manuales y las importadas siguen pendientes hasta su revisión.
+Estas opciones son posteriores a la 1.1.2.
+
+Si lo aceptas en `setup`, los agentes pueden usar `remember`, `checkpoint`, `recall`, `search`, `resume` y `explain` sin preguntarte. Las instrucciones directas respaldadas por el turno pueden activarse sin confirmación. Las propuestas manuales y las importadas siguen pendientes hasta su revisión.
 
 **Otra carpeta de datos.** Define `MEMPHIA_HOME` con una ruta absoluta antes de ejecutar `setup`. Los dos clientes usarán esa carpeta y las actualizaciones la conservarán. Define la variable también en las terminales donde uses `memphia`.
 

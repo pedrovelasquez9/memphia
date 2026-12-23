@@ -21,7 +21,15 @@ pub const TIMEOUT: u8 = 3;
 /// Event and the tools it listens to.
 pub type Hook = (&'static str, Option<&'static str>);
 
+pub const PROGRAM: &str = if cfg!(windows) {
+    "memphia.exe"
+} else {
+    "memphia"
+};
+
 pub struct Installation {
+    /// Whether the agents use the tools without asking. `None` keeps what each client has.
+    pub allow_tools: Option<bool>,
     pub executable: String,
     /// Only when the person chose another data folder.
     pub home: Option<String>,
@@ -30,6 +38,7 @@ pub struct Installation {
 impl Installation {
     pub fn current() -> Result<Self> {
         Ok(Self {
+            allow_tools: None,
             executable: files::portable(&executable()?)?,
             home: repo::chosen_home()
                 .map(|home| files::portable(&home))
@@ -45,8 +54,9 @@ impl Installation {
             None => self.marker(),
         }
     }
-    fn owns(&self, entry: &Value) -> bool {
-        let marker = self.marker();
+    /// The folder may change, for example with another version of Node.
+    fn owns(entry: &Value) -> bool {
+        let marker = format!("/{PROGRAM}\" claude-hook");
         entry["hooks"].as_array().is_some_and(|hooks| {
             !hooks.is_empty()
                 && hooks.iter().all(|hook| {
@@ -59,7 +69,7 @@ impl Installation {
 
     pub fn position(&self, document: &Document, event: &str) -> Result<Option<usize>> {
         let entries = document.elements(&["hooks", event])?;
-        Ok(entries.iter().position(|entry| self.owns(entry)))
+        Ok(entries.iter().position(Self::owns))
     }
 
     /// Keeps the position of every entry, because Codex remembers the accepted ones by it.
@@ -68,7 +78,7 @@ impl Installation {
             let wanted = hooks.iter().any(|hook| hook.0 == name);
             let path = ["hooks", name.as_str()];
             let entries = document.elements(&path)?;
-            let own = (0..entries.len()).filter(|index| self.owns(&entries[*index]));
+            let own = (0..entries.len()).filter(|index| Self::owns(&entries[*index]));
             for index in own
                 .skip(usize::from(wanted))
                 .collect::<Vec<_>>()
@@ -86,7 +96,7 @@ impl Installation {
             }
             let path = ["hooks", event];
             let entries = document.elements(&path)?;
-            match entries.iter().position(|entry| self.owns(entry)) {
+            match entries.iter().position(Self::owns) {
                 Some(index) if entries[index] == entry => (),
                 Some(index) => document.replace(&path, index, &entry)?,
                 None => document.append(&path, &entry)?,
@@ -99,19 +109,28 @@ impl Installation {
     }
 }
 
-/// The copy that the clients run, wherever the first one was downloaded.
-pub fn executable() -> Result<PathBuf> {
-    let name = if cfg!(windows) {
-        "memphia.exe"
-    } else {
-        "memphia"
-    };
-    let usual = repo::user_folder()?.join(".memphia/bin").join(name);
+/// Where `setup --install` keeps its copy.
+pub fn installed_copy() -> Result<PathBuf> {
+    let usual = repo::user_folder()?.join(".memphia/bin").join(PROGRAM);
     // A user folder that the clients cannot run from leaves the program with the chosen data.
     Ok(match repo::chosen_home() {
-        Some(home) if files::portable(&usual).is_err() => home.join("bin").join(name),
+        Some(home) if files::portable(&usual).is_err() => home.join("bin").join(PROGRAM),
         _ => usual,
     })
+}
+/// The program that the clients run: the copy, or this same file when there is none.
+pub fn executable() -> Result<PathBuf> {
+    let copy = installed_copy()?;
+    if copy.is_file() {
+        return Ok(copy);
+    }
+    Ok(std::env::current_exe()?.canonicalize()?)
+}
+/// Whether a registered server runs Memphia, from any folder.
+pub fn is_memphia(command: &Value) -> bool {
+    command
+        .as_str()
+        .is_some_and(|command| command.ends_with(&format!("/{PROGRAM}")))
 }
 
 pub struct SharedFile {
