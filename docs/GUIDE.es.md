@@ -8,8 +8,8 @@ Detalles que no necesitas para empezar.
 
 | Qué ves | Qué hacer |
 | --- | --- |
-| La terminal no encuentra `memphia` | Abre una terminal nueva. Si sigue fallando, repite la [instalación desde GitHub](../README.es.md#instalar) y sigue sus indicaciones sobre el PATH. Después de la 1.1.2, `setup` ya no edita el PATH en Windows: muestra la carpeta que hay que añadir. |
-| Los mensajes salen en inglés en un Windows en español | Después de la 1.1.2 Memphia solo lee las variables `LC_ALL`, `LC_MESSAGES` y `LANG`. Ejecuta `setx LANG es` y abre una terminal nueva. |
+| La terminal no encuentra `memphia` | Abre una terminal nueva. Si sigue fallando, repite la [instalación desde GitHub](../README.es.md#instalar) y sigue sus indicaciones sobre el PATH. Desde la 1.2.0, `setup` ya no edita el PATH en Windows: muestra la carpeta que hay que añadir. |
+| Los mensajes salen en inglés en un Windows en español | Desde la 1.2.0 Memphia solo lee las variables `LC_ALL`, `LC_MESSAGES` y `LANG`. Ejecuta `setx LANG es` y abre una terminal nueva. |
 | `memphia --version` muestra otra versión | Localiza otras copias con `where.exe memphia` en Windows o `command -v memphia` en macOS y Linux. |
 | `doctor` muestra ✗ | Aplica la corrección de la línea siguiente y repítelo. |
 | `doctor` pide aceptar los hooks de Codex | Escribe `/hooks` en Codex y acéptalos. Codex omite en silencio los hooks sin aceptar, desactivados o modificados desde que los aceptaste. |
@@ -31,19 +31,17 @@ Descarga `memphia-VERSION.tgz` y `SHA256SUMS` desde las [versiones de GitHub](ht
 npx --offline --package=./memphia-VERSION.tgz memphia setup --install
 ```
 
-Las versiones hasta la 1.1.2 guardan siempre la copia y no conocen `--install`. Omítelo con ellas.
-
 Se admiten Windows x64, macOS Intel y Apple Silicon, y GNU/Linux con glibc en x64 y ARM64. `--install` copia un ejecutable nativo a `~/.memphia/bin`, que ya no necesita Node. Sin esa opción los clientes ejecutan el programa desde la carpeta donde lo instaló npm, por ejemplo tras `npm install -g`. Usa `setup --no-path` si prefieres gestionar el PATH tú mismo.
 
-`setup` pregunta primero si conecta los clientes y después si los agentes pueden usar las herramientas de memoria sin preguntar. Pulsar solo Intro no acepta nada. `--yes` responde únicamente a la primera pregunta. Añade `--allow-tools` para aceptar la segunda.
+`setup` pregunta primero si conecta los clientes y después si los agentes pueden usar las herramientas de memoria sin preguntar. Pulsar solo Intro no acepta nada. `--yes` responde únicamente a la primera pregunta. Añade `--allow-tools` para aceptar la segunda. Para retirar el permiso más adelante, repite `memphia setup` y responde que no a la segunda pregunta.
 
 ## Actualizar y perfiles existentes
 
-**Actualizar.** Cierra las sesiones de los agentes. Si el instalador detecta una integración anterior, ejecuta el programa anterior con `setup --remove` y conserva la carpeta de datos. Si elegiste una carpeta personalizada, define `MEMPHIA_HOME` con esa ruta. Sigue las [instrucciones de instalación desde GitHub](../README.es.md#instalar) y vuelve a comprobar `memphia --version` y `memphia doctor`. Después de la 1.1.2 hace falta `--install` para sustituir la copia de `~/.memphia/bin`. Antes de migrar la base, Memphia guarda una copia verificada en la carpeta de datos.
+**Actualizar.** Cierra las sesiones de los agentes. Si el instalador detecta una integración anterior, ejecuta el programa anterior con `setup --remove` y conserva la carpeta de datos. Si elegiste una carpeta personalizada, define `MEMPHIA_HOME` con esa ruta. Sigue las [instrucciones de instalación desde GitHub](../README.es.md#instalar) y vuelve a comprobar `memphia --version` y `memphia doctor`. Desde la 1.2.0 hace falta `--install` para sustituir la copia de `~/.memphia/bin`. Antes de migrar la base, Memphia guarda una copia verificada en la carpeta de datos.
 
 **Perfiles existentes.** Si la base ya se llama `memphia.db`, conserva su ubicación. Si usa otro prefijo, haz una copia de seguridad y crea `~/.memphia/previous-profile` antes de instalar. Escribe solo el prefijo anterior, por ejemplo `sample` para `~/.sample/sample.db`. Usa minúsculas, dígitos o guiones y empieza por una letra. Conserva este archivo privado para reconocer los identificadores de Git, las exclusiones y las exportaciones del perfil. Comprueba la ruta con `memphia doctor` antes de abrir un chat.
 
-**Desconectar.** Para retirar Memphia de los clientes ejecuta `memphia setup --remove`. Se conservan el ejecutable, la memoria y las copias.
+**Desconectar.** Para retirar Memphia de los clientes ejecuta `memphia setup --remove`. Se conservan el ejecutable, la memoria y las copias. En Windows, `setup` avisa si `~/.memphia/bin` sigue en tu PATH.
 
 La [referencia de terminal](CLI.es.md#control-y-recuperación) explica cómo deshacer revisiones, exportar conocimiento y restaurar copias privadas.
 
@@ -61,7 +59,7 @@ El agente puede consultar `recall` con `path` o `shell` antes de crear un archiv
 - Los worktrees de un mismo Git comparten recuerdos. Cada uno mantiene sus tareas. Otros clones y otras máquinas quedan separados.
 - Las pistas sin verificar no caducan. Cada repositorio conserva hasta 200 pistas y, cuando se llena, cede el que se guardó hace más tiempo. Un recuerdo que cita código deja de entregarse cuando ese código cambia. El trabajo a medias se conserva 90 días desde su último guardado.
 - Al empezar se entregan los recuerdos más recientes que caben y una lista breve con otros, que el agente puede buscar. Los recuerdos son pistas sin verificar. Solo una persona puede aprobar una propuesta. Las propuestas pendientes no se aplican. El agente debe llamar a `remember` y `checkpoint` para conservar decisiones y progreso.
-- La base predeterminada es `~/.memphia/memphia.db`. Usa `MEMPHIA_HOME` para elegir otra carpeta absoluta fuera del repositorio y defínela también en las terminales donde uses `memphia`. Si el nombre de tu carpeta de usuario tiene `$` o `%`, define `MEMPHIA_HOME` antes de instalar y el programa se guarda también ahí. Si tu carpeta personal es un repositorio Git, Memphia no actúa en él. Los datos recuperados pueden llegar al proveedor del modelo. Evita información confidencial.
+- La base predeterminada es `~/.memphia/memphia.db`. Usa `MEMPHIA_HOME` para elegir otra carpeta absoluta fuera del repositorio y defínela también en las terminales donde uses `memphia`. Si el nombre de tu carpeta de usuario tiene `$` o `%`, define `MEMPHIA_HOME` y usa `setup --install`, que guarda también ahí el programa. Si tu carpeta personal es un repositorio Git, Memphia no actúa en él. Los datos recuperados pueden llegar al proveedor del modelo. Evita información confidencial.
 - `setup` añade sus entradas a los archivos de usuario de Claude Code y Codex sin tocar el resto. Antes guarda una copia en `client-backups`, dentro de la carpeta de datos.
 
 ## Qué se ha probado

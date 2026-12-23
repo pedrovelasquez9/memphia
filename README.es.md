@@ -20,15 +20,15 @@ Cada chat nuevo empieza sin saber lo que ya decidiste. Memphia recuerda las regl
 
 ## Instalar
 
-**Instala la [1.1.2 desde GitHub](https://github.com/pedrovelasquez9/memphia/releases/tag/v1.1.2)** para obtener la corrección de seguridad de SQLite. El comando `npx memphia setup` todavía instala la 1.1.1. La publicación en npm está en pausa mientras se revisa el [aviso sobre la 1.1.0-rc.6](https://github.com/advisories/GHSA-xrw5-49f6-cpqq).
+**Instala la [1.2.0 desde GitHub](https://github.com/pedrovelasquez9/memphia/releases/tag/v1.2.0).** El comando `npx memphia setup` todavía instala la 1.1.1. La publicación en npm está en pausa mientras se revisa el [aviso sobre la 1.1.0-rc.6 y la 1.1.0](https://github.com/advisories/GHSA-xrw5-49f6-cpqq).
 
 Necesitas [Git](https://git-scm.com), [Node.js](https://nodejs.org) 18 o posterior y Claude Code o Codex. Ejecuta este comando una vez por equipo para instalar o actualizar.
 
 ```sh
-npx --package=https://github.com/pedrovelasquez9/memphia/releases/download/v1.1.2/memphia-1.1.2.tgz memphia setup
+npx --package=https://github.com/pedrovelasquez9/memphia/releases/download/v1.2.0/memphia-1.2.0.tgz memphia setup --install
 ```
 
-`setup` muestra lo que ha encontrado, pregunta una sola vez y conecta tus agentes.
+`setup` muestra lo que ha encontrado y lo que va a añadir. Pregunta si conecta tus agentes y, aparte, si pueden usar las herramientas de memoria sin preguntar. `--install` guarda una copia del programa en `~/.memphia/bin`. En Windows, añade esa carpeta al PATH si `setup` te lo indica.
 
 ## Comprobar que funciona
 
@@ -58,7 +58,7 @@ Todas las líneas deberían empezar por ✓. Las que llevan ✗ indican cómo ar
 
 ## Usarla cada día
 
-Trabaja como siempre. No hay que pedirle nada. Funcionan mejor las frases cortas y directas:
+Trabaja como siempre. No hay que pedirle nada. Si no permitiste las herramientas de memoria en `setup`, tu agente pregunta antes de usarlas. Funcionan mejor las frases cortas y directas:
 
 - «**Siempre** valida los formularios antes de guardar»
 - «**Nunca** edites los archivos generados»

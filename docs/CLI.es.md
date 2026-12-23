@@ -17,7 +17,7 @@ Sigue la [guía de instalación con npm](../README.es.md#instalar) y abre una te
 | `memphia --version` | Muestra la versión que ejecuta esta terminal. |
 | `memphia doctor` | Comprueba cada punto e indica cómo arreglarlo. No cambia nada. |
 
-Estas opciones son posteriores a la 1.1.2.
+`--install` y `--allow-tools` existen desde la 1.2.0.
 
 Si lo aceptas en `setup`, los agentes pueden usar `remember`, `checkpoint`, `recall`, `search`, `resume` y `explain` sin preguntarte. Las instrucciones directas respaldadas por el turno pueden activarse sin confirmación. Las propuestas manuales y las importadas siguen pendientes hasta su revisión.
 

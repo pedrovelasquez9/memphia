@@ -8,8 +8,8 @@ Details that you do not need to get started.
 
 | What you see | What to do |
 | --- | --- |
-| The terminal does not find `memphia` | Open a new terminal. If it still fails, repeat the [GitHub installation](../README.md#install) and follow its PATH instructions. After 1.1.2, `setup` no longer edits the PATH on Windows: it shows the folder to add. |
-| Messages are in English on a Spanish Windows | After 1.1.2 Memphia only reads the variables `LC_ALL`, `LC_MESSAGES` and `LANG`. Run `setx LANG es` and open a new terminal. |
+| The terminal does not find `memphia` | Open a new terminal. If it still fails, repeat the [GitHub installation](../README.md#install) and follow its PATH instructions. Since 1.2.0, `setup` no longer edits the PATH on Windows: it shows the folder to add. |
+| Messages are in English on a Spanish Windows | Since 1.2.0 Memphia only reads the variables `LC_ALL`, `LC_MESSAGES` and `LANG`. Run `setx LANG es` and open a new terminal. |
 | `memphia --version` shows another version | Look for other copies with `where.exe memphia` on Windows or `command -v memphia` on macOS and Linux. |
 | `doctor` shows ✗ | Apply the fix on the next line and run it again. |
 | `doctor` asks you to accept the Codex hooks | Type `/hooks` in Codex and accept them. Codex silently skips hooks that are not accepted, disabled or changed since you accepted them. |
@@ -31,19 +31,17 @@ Download `memphia-VERSION.tgz` and `SHA256SUMS` from [GitHub releases](https://g
 npx --offline --package=./memphia-VERSION.tgz memphia setup --install
 ```
 
-Versions up to 1.1.2 always keep the copy and do not know `--install`. Leave it out for them.
-
 Supported systems are Windows x64, macOS Intel and Apple Silicon, and GNU/Linux with glibc on x64 and ARM64. `--install` copies a native executable to `~/.memphia/bin`, which no longer needs Node. Without it the clients run the program from the folder where npm installed it, for example after `npm install -g`. Use `setup --no-path` to manage the PATH yourself.
 
-`setup` first asks whether to connect the clients and then whether the agents can use the memory tools without asking. Enter alone accepts nothing. `--yes` only answers the first question. Add `--allow-tools` to accept the second one.
+`setup` first asks whether to connect the clients and then whether the agents can use the memory tools without asking. Enter alone accepts nothing. `--yes` only answers the first question. Add `--allow-tools` to accept the second one. To withdraw the permission later, run `memphia setup` again and answer no to the second question.
 
 ## Update and existing profiles
 
-**Update.** Close your agent sessions. If setup reports an older integration, run its executable with `setup --remove` and keep the data folder. If you chose a custom folder, set `MEMPHIA_HOME` to that path. Follow the [GitHub installation instructions](../README.md#install) and check `memphia --version` and `memphia doctor` again. After 1.1.2, `--install` is needed to replace the copy in `~/.memphia/bin`. Before migrating the database, Memphia saves a verified copy in the data directory.
+**Update.** Close your agent sessions. If setup reports an older integration, run its executable with `setup --remove` and keep the data folder. If you chose a custom folder, set `MEMPHIA_HOME` to that path. Follow the [GitHub installation instructions](../README.md#install) and check `memphia --version` and `memphia doctor` again. Since 1.2.0, `--install` is needed to replace the copy in `~/.memphia/bin`. Before migrating the database, Memphia saves a verified copy in the data directory.
 
 **Existing profiles.** If your database is already named `memphia.db`, keep its location. If it uses a different prefix, back it up and create `~/.memphia/previous-profile` before setup. Write only the old prefix, for example `sample` for `~/.sample/sample.db`. Use lowercase letters, digits or hyphens, starting with a letter. Keep this private file so Git identifiers, exclusions and exports from that profile remain recognizable. Check the data path with `memphia doctor` before opening a chat.
 
-**Disconnect.** Run `memphia setup --remove` to disconnect the clients. The executable, memory and backups remain.
+**Disconnect.** Run `memphia setup --remove` to disconnect the clients. The executable, memory and backups remain. On Windows, `setup` tells you if `~/.memphia/bin` is still in your PATH.
 
 ## Data and limits
 
@@ -61,7 +59,7 @@ After checking the history, use `memphia undo --id 3 --expected-version 2` with 
 - Worktrees share project memories and keep separate tasks. Other clones and computers have separate histories.
 - Unverified hints do not expire. Each repository keeps up to 200 hints, and when it is full the one saved longest ago gives way. A memory that cites code stops being delivered when that code changes. Unfinished work is kept for 90 days after its last save.
 - A session starts with the most recent memories that fit and a short list of others, which the agent can search. Memories are unverified hints. Only a person can approve a proposal. Pending proposals stay inactive. The agent must call `remember` and `checkpoint` to save decisions and progress.
-- Data lives in `~/.memphia/memphia.db`. Set `MEMPHIA_HOME` to an absolute directory outside the repository to change it, and define it too in the terminals where you run `memphia`. If the name of your user folder has `$` or `%`, set `MEMPHIA_HOME` before installing and the program is kept there too. If your home folder is itself a Git repository, Memphia does nothing in it. Retrieved text can reach the model provider. Keep secrets out.
+- Data lives in `~/.memphia/memphia.db`. Set `MEMPHIA_HOME` to an absolute directory outside the repository to change it, and define it too in the terminals where you run `memphia`. If the name of your user folder has `$` or `%`, set `MEMPHIA_HOME` and use `setup --install`, which keeps the program there too. If your home folder is itself a Git repository, Memphia does nothing in it. Retrieved text can reach the model provider. Keep secrets out.
 - `setup` adds its entries to the user-level files of Claude Code and Codex and leaves the rest alone. It first keeps a copy in `client-backups`, inside the data folder.
 
 ## What has been tested

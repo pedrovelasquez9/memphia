@@ -20,15 +20,15 @@ Every new chat starts without knowing what you already decided. Memphia remember
 
 ## Install
 
-**Install [1.1.2 from GitHub](https://github.com/pedrovelasquez9/memphia/releases/tag/v1.1.2)** for the SQLite security fix. The registry command `npx memphia setup` still installs 1.1.1. Publication to npm is paused pending review of the [advisory for 1.1.0-rc.6](https://github.com/advisories/GHSA-xrw5-49f6-cpqq).
+**Install [1.2.0 from GitHub](https://github.com/pedrovelasquez9/memphia/releases/tag/v1.2.0).** The registry command `npx memphia setup` still installs 1.1.1. Publication to npm is paused pending review of the [advisory for 1.1.0-rc.6 and 1.1.0](https://github.com/advisories/GHSA-xrw5-49f6-cpqq).
 
 You need [Git](https://git-scm.com), [Node.js](https://nodejs.org) 18 or later, and Claude Code or Codex. Run this once per computer to install or update.
 
 ```sh
-npx --package=https://github.com/pedrovelasquez9/memphia/releases/download/v1.1.2/memphia-1.1.2.tgz memphia setup
+npx --package=https://github.com/pedrovelasquez9/memphia/releases/download/v1.2.0/memphia-1.2.0.tgz memphia setup --install
 ```
 
-`setup` shows what it found, asks once and connects your agents.
+`setup` shows what it found and what it will add. It asks whether to connect your agents and, separately, whether they can use the memory tools without asking. `--install` keeps a copy of the program in `~/.memphia/bin`. On Windows, add that folder to your PATH if `setup` tells you to.
 
 ## Check that it works
 
@@ -58,7 +58,7 @@ Something missing? See [troubleshooting](docs/GUIDE.md#troubleshooting).
 
 ## Use it every day
 
-Work as usual. There is nothing to ask for. Short, direct sentences work best:
+Work as usual. There is nothing to ask for. If you did not allow the memory tools in `setup`, your agent asks before using them. Short, direct sentences work best:
 
 - “**Always** validate forms before saving”
 - “**Never** edit the generated files”

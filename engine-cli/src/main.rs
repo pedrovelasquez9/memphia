@@ -50,7 +50,7 @@ const ENGLISH_HELP: &str = "Memphia · Local project memory for coding agents
 Usage: memphia [COMMAND]
 
 Every day:
-  setup     Install Memphia on this computer and connect it to Claude Code and Codex
+  setup     Connect Memphia to Claude Code and Codex on this computer, or disconnect it
   doctor    Check the installation and say how to fix it
   memories  List or delete the memories of this repository
   search    Search the memories and rules of this repository
@@ -67,7 +67,7 @@ const SPANISH_HELP: &str = "Memphia · Memoria local de proyectos para agentes d
 Uso: memphia [COMANDO]
 
 Cada día:
-  setup     Instala Memphia en este equipo y lo conecta con Claude Code y Codex
+  setup     Conecta Memphia con Claude Code y Codex en este equipo, o lo desconecta
   doctor    Comprueba la instalación y dice cómo arreglarla
   memories  Lista o borra los recuerdos de este repositorio
   search    Busca en los recuerdos y las reglas de este repositorio
