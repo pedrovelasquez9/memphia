@@ -1,7 +1,7 @@
 //! One installation per computer: the executable, the data and the clients that are present.
 use crate::{
     Result, claude_setup,
-    client_hooks::{Installation, TOOLS, executable, find_program, installed_copy},
+    client_hooks::{Installation, TOOLS, executable, installed_copy},
     codex_setup, display, files, repo, store,
     workflow::prompt,
 };
@@ -380,7 +380,7 @@ fn path_entry(target: &Path, add: bool) -> Result<Option<String>> {
         .ok_or(say!("Invalid path", "Ruta inválida"))?;
     let shown = files::json_path(folder)?.replace('/', "\\");
     if add {
-        return Ok(find_program("memphia").is_none().then(|| text!(
+        return Ok(crate::client_hooks::find_program("memphia").is_none().then(|| text!(
             "To use the memphia command, open “Edit environment variables for your account” in Windows and add this folder to Path: {shown}",
             "Para usar el comando memphia, abre «Editar las variables de entorno de esta cuenta» en Windows y añade esta carpeta a Path: {shown}"
         )));
