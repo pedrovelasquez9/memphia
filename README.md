@@ -20,12 +20,12 @@ Every new chat starts without knowing what you already decided. Memphia remember
 
 ## Install
 
-**Install [1.2.0 from GitHub](https://github.com/pedrovelasquez9/memphia/releases/tag/v1.2.0).** The registry command `npx memphia setup` still installs 1.1.1. Publication to npm is paused pending review of the [advisory for 1.1.0-rc.6 and 1.1.0](https://github.com/advisories/GHSA-xrw5-49f6-cpqq).
+**Install [1.3.0 from GitHub](https://github.com/pedrovelasquez9/memphia/releases/tag/v1.3.0).** The registry command `npx memphia setup` still installs 1.1.1. Publication to npm is paused pending review of the [advisory for 1.1.0-rc.6 and 1.1.0](https://github.com/advisories/GHSA-xrw5-49f6-cpqq).
 
 You need [Git](https://git-scm.com), [Node.js](https://nodejs.org) 18 or later, and Claude Code or Codex. Run this once per computer to install or update.
 
 ```sh
-npx --package=https://github.com/pedrovelasquez9/memphia/releases/download/v1.2.0/memphia-1.2.0.tgz memphia setup --install
+npx --package=https://github.com/pedrovelasquez9/memphia/releases/download/v1.3.0/memphia-1.3.0.tgz memphia setup --install
 ```
 
 `setup` shows what it found and what it will add. It asks whether to connect your agents and, separately, whether they can use the memory tools without asking. `--install` keeps a copy of the program in `~/.memphia/bin`. On Windows, add that folder to your PATH if `setup` tells you to.
