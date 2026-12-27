@@ -48,7 +48,7 @@ Supported systems are Windows x64, macOS Intel and Apple Silicon, and GNU/Linux 
 
 ## Update and existing profiles
 
-**Update.** Close your agent sessions. If setup reports an older integration, run its executable with `setup --remove` and keep the data folder. If you chose a custom folder, set `MEMPHIA_HOME` to that path. Follow the [GitHub installation instructions](../README.md#install) and check `memphia --version` and `memphia doctor` again. Since 1.2.0, `--install` is needed to replace the copy in `~/.memphia/bin`. Before migrating the database, Memphia saves a verified copy in the data directory.
+**Update.** Close your agent sessions. If setup reports an older integration, run its executable with `setup --remove` and keep the data folder. If you chose a custom folder, set `MEMPHIA_HOME` to that path. Follow the [GitHub installation instructions](../README.md#install) and check `memphia --version` and `memphia doctor` again. Since 1.2.0, `--install` is needed to replace the copy in `~/.memphia/bin`. Before migrating the database, Memphia saves a verified copy in the data directory. If a session stays open, versions after 1.3.0 pass its calls to the newly installed program, so it keeps saving. Restart sessions that were opened with 1.3.0 or earlier.
 
 **Existing profiles.** If your database is already named `memphia.db`, keep its location. If it uses a different prefix, back it up and create `~/.memphia/previous-profile` before setup. Write only the old prefix, for example `sample` for `~/.sample/sample.db`. Use lowercase letters, digits or hyphens, starting with a letter. Keep this private file so Git identifiers, exclusions and exports from that profile remain recognizable. Check the data path with `memphia doctor` before opening a chat.
 

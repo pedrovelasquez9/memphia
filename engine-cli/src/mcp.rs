@@ -4,11 +4,13 @@ use crate::{
     Result, execute,
     orca::{Binding, Pilot},
     repo::{Repo, Workspace},
+    store,
 };
 use serde_json::{Value, json};
 use std::{
     io::{self, BufRead, Read, Write},
     path::{Path, PathBuf},
+    process::{Command, Stdio},
 };
 
 const PROTOCOLS: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -18,6 +20,9 @@ const INVALID_REQUEST: i64 = -32600;
 const UNKNOWN_METHOD: i64 = -32601;
 const INVALID_PARAMETERS: i64 = -32602;
 const INSTRUCTIONS: &str = "Call recall at start and after compaction, with path before creating or editing files, with shell before simple commands. Unasked, remember lasting decisions after any message, answer or result. Do not repeat known context. Use checkpoint for unfinished work. Use capture only from this turn's hook, once per exact instruction, correction or task exception. Otherwise save hints only. Skip secrets, opt-outs, quotes and other temporary orders. Never retry conflicts as hints.";
+
+/// Set in the process that answers for an older server, so it never passes the call on again.
+const RELAYED: &str = "MEMPHIA_RELAYED";
 
 const SEVERAL: &str = "Set repository on every call. ";
 
@@ -311,8 +316,36 @@ fn execute_in(
     outcome
 }
 
+/// Where this program was started from. An update leaves the new version in the same place.
+struct Origin {
+    program: PathBuf,
+    hello: Value,
+}
+
+impl Origin {
+    /// Asks the installed version to answer one call, with the same arguments and client.
+    fn relay(&self, message: &Value) -> Option<Value> {
+        let mut child = Command::new(&self.program)
+            .args(std::env::args_os().skip(1))
+            .env(RELAYED, "1")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .ok()?;
+        let sent = write!(child.stdin.take()?, "{}\n{message}\n", self.hello);
+        let output = child.wait_with_output().ok()?;
+        sent.ok()?;
+        output
+            .stdout
+            .split(|byte| *byte == b'\n')
+            .filter_map(|line| serde_json::from_slice::<Value>(line).ok())
+            .find(|answer| answer["id"] == message["id"])
+    }
+}
+
 #[derive(Default)]
 struct Session<'a> {
+    origin: Option<Origin>,
     client: Option<String>,
     pilot: Option<Pilot<'a>>,
     active: bool,
@@ -370,6 +403,17 @@ impl Session<'_> {
                 .then(|| failure(&Value::Null, INVALID_REQUEST, "Invalid request"));
         };
         let parameters = &message["params"];
+        if let Some(origin) = self.origin.as_mut() {
+            if method == Some("initialize") {
+                origin.hello = message.clone();
+                origin.hello["id"] = json!("relay");
+            } else if method == Some("tools/call")
+                && store::outdated()
+                && let Some(answer) = origin.relay(message)
+            {
+                return Some(answer);
+            }
+        }
         let mut result = match method {
             Some("initialize") => self.initialize(parameters),
             Some("ping") => json!({}),
@@ -466,6 +510,14 @@ fn watch_init(folder: PathBuf) -> std::sync::mpsc::Sender<()> {
 }
 
 pub fn serve(binding: Option<&Binding>) -> Result<()> {
+    // Asked now, because Linux reports another path once an update replaces the file.
+    let origin = match std::env::current_exe() {
+        Ok(program) if std::env::var_os(RELAYED).is_none() => Some(Origin {
+            program,
+            hello: Value::Null,
+        }),
+        _ => None,
+    };
     // Orca starts one process per worktree. Variables inherited from another client are ignored.
     let pilot = if let Some(b) = binding {
         std::env::set_current_dir(Repo::detect()?.root)?;
@@ -481,6 +533,7 @@ pub fn serve(binding: Option<&Binding>) -> Result<()> {
     let mut input = io::stdin().lock();
     let mut watcher = None;
     let mut session = Session {
+        origin,
         pilot,
         client: None,
         active,

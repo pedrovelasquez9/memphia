@@ -222,6 +222,11 @@ fn prepare(db: &Connection, path: &Path, access: Access) -> Result<bool> {
             apply_schema(db, 0)?;
             Ok(true)
         }
+        (APPLICATION, version) if version > SCHEMA => Err(say!(
+            "The data is from a newer version of Memphia. Restart this agent session, or install that version here",
+            "Los datos son de una versión más reciente de Memphia. Reinicia esta sesión del agente o instala aquí esa versión"
+        )
+        .into()),
         _ => Err(say!(
             "Unknown database or schema version",
             "Base o versión de esquema desconocida"
@@ -255,6 +260,11 @@ pub fn inspect() -> Result<Option<(PathBuf, i64)>> {
         )
         .into()),
     }
+}
+
+/// Whether a newer Memphia has already updated the data, so this one cannot use it.
+pub fn outdated() -> bool {
+    matches!(inspect(), Ok(Some((_, version))) if version > SCHEMA)
 }
 
 /// The database for questions about every project, or nothing before the first use.
