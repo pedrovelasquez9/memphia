@@ -596,7 +596,7 @@ fn a_folder_with_several_repositories_is_announced() {
     assert!(shown.contains("web") && shown.contains("repository") && !shown.contains("notes"));
     assert!(start("resume").is_empty());
     let prompt = hook_in(&lab, &folder, "UserPromptSubmit", json!({"prompt":"x"}));
-    assert!(prompt.stdout.is_empty() && prompt.stderr.is_empty());
+    assert!(quiet(prompt).contains("Say where in repository"));
 
     let off = lab
         .command(&["off"])
@@ -716,7 +716,7 @@ fn prompts_and_patches_also_tell_the_repository() {
     let prompt = json!({"prompt":"mira @web/src/a.ts"});
     assert!(event("p", "UserPromptSubmit", prompt).contains("Carpeta de web"));
     let unknown = json!({"prompt":"mira @otra/a.ts y @../fuera.ts"});
-    assert!(event("p", "UserPromptSubmit", unknown).is_empty());
+    assert!(!event("p", "UserPromptSubmit", unknown).contains("de web"));
 
     let patch = "*** Begin Patch\n*** Update File: web/src/a.ts\n@@\n-x\n+y\n*** Add File: api/src/new/c.ts\n+z\n*** End Patch\n";
     let patch = json!({"tool_name":"apply_patch","tool_input":{"command":patch},"turn_id":"1"});

@@ -38,10 +38,11 @@ fn hook(lab: &Lab, event: &Value) -> String {
         v["hookSpecificOutput"]["hookEventName"],
         event["hook_event_name"]
     );
-    v["hookSpecificOutput"]["additionalContext"]
-        .as_str()
-        .unwrap()
-        .into()
+    delivered(
+        v["hookSpecificOutput"]["additionalContext"]
+            .as_str()
+            .unwrap(),
+    )
 }
 fn project(lab: &Lab) {
     lab.run(

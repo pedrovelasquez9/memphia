@@ -79,7 +79,7 @@ fn proposal_and_rollback() {
             2
         );
     }
-    db.execute_batch("DROP TRIGGER fail; PRAGMA user_version=13")
+    db.execute_batch("DROP TRIGGER fail; PRAGMA user_version=14")
         .unwrap();
     lab.run(&["init"], "", 1);
 }

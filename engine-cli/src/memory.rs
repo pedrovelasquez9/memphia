@@ -473,6 +473,7 @@ pub fn remember(repo: &Repo, db: &mut Store, args: Remember, json: bool) -> Resu
     }
     let (id, state, evicted) = new.save(&transaction, project)?;
     mark_saved(&transaction, project, repo, session.as_deref())?;
+    crate::review::saved(&transaction, session.as_deref().unwrap_or_default())?;
     let mut stored = load(&transaction, project)?;
     transaction.commit()?;
     observe(&mut FragmentReader::new(repo), &mut stored, |m| {

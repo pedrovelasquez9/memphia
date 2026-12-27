@@ -17,7 +17,7 @@ const PARSE_ERROR: i64 = -32700;
 const INVALID_REQUEST: i64 = -32600;
 const UNKNOWN_METHOD: i64 = -32601;
 const INVALID_PARAMETERS: i64 = -32602;
-const INSTRUCTIONS: &str = "Call recall at start and after compaction, with path before creating or editing files, with shell before simple commands. Without asking, remember lasting rules and decisions even without edits. Do not repeat known context. Use checkpoint for unfinished work. Use capture only from this turn's hook, once per exact instruction, correction or task exception. Otherwise save hints only. Skip secrets, opt-outs, quotes and other temporary orders. Never retry conflicts as hints.";
+const INSTRUCTIONS: &str = "Call recall at start and after compaction, with path before creating or editing files, with shell before simple commands. Unasked, remember lasting decisions after any message, answer or result. Do not repeat known context. Use checkpoint for unfinished work. Use capture only from this turn's hook, once per exact instruction, correction or task exception. Otherwise save hints only. Skip secrets, opt-outs, quotes and other temporary orders. Never retry conflicts as hints.";
 
 const SEVERAL: &str = "Set repository on every call. ";
 
@@ -54,12 +54,12 @@ fn tools() -> [Tool; 7] {
         Tool {
             name: "remember",
             command: &["remember"],
-            description: "Automatically save lasting user decisions, constraints and corrections, even in mixed requests. Use session, turn and capture only for exact instructions from the current hook. Otherwise save hints with evidence for code or decision=true. Skip secrets, opt-outs, quotes and temporary requests.",
+            description: "Automatically save lasting user decisions, constraints, corrections and approvals, from any message or answer. Use session, turn and capture only for exact instructions from the current hook. Otherwise save hints with evidence for code or decision=true. Skip secrets, opt-outs, quotes and temporary requests.",
             properties: json!({
                 "text":text("Exact sentence for capture, otherwise a descriptive hint in the original language. Up to 400 characters, no secrets"),
                 "dir":text("Directory it refers to"),
                 "file":text("File it refers to"),
-                "decision":{"type":"boolean","description":"Only true for decisions that state nothing about code. Otherwise pass evidence."},
+                "decision":{"type":"boolean","description":"True for anything the user decided or approved, also about code. For facts you found in the code pass evidence instead."},
                 "evidence":list("Lines that prove it, like src/a.ts:42"),
                 "session":text("Session ID given by the hook, if any"),
                 "turn":text("Turn ID from the same hook. Only with capture"),

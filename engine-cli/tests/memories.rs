@@ -35,7 +35,7 @@ fn hook(lab: &Lab, event: &Value) -> String {
     let value: Value = serde_json::from_slice(&output.stdout).unwrap();
     let specific = &value["hookSpecificOutput"];
     assert_eq!(specific["hookEventName"], event["hook_event_name"]);
-    specific["additionalContext"].as_str().unwrap().into()
+    delivered(specific["additionalContext"].as_str().unwrap())
 }
 fn start(lab: &Lab, session: &str, source: &str) -> String {
     hook(

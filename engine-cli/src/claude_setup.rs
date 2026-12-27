@@ -15,7 +15,10 @@ use std::{
 const HOOKS: [Hook; 4] = [
     ("SessionStart", None),
     ("UserPromptSubmit", None),
-    ("PostToolUse", Some("Read|Write|Edit")),
+    (
+        "PostToolUse",
+        Some("Read|Write|Edit|AskUserQuestion|ExitPlanMode|mcp__memphia__remember"),
+    ),
     ("Stop", None),
 ];
 const PERMISSIONS: [&str; 2] = ["permissions", "allow"];

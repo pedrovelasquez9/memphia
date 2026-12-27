@@ -131,7 +131,7 @@ fn installs_updates_and_restores() {
     assert!(command.starts_with(&format!("\"{}\" claude-hook --home \"", clients.command())));
     assert_eq!(
         settings["hooks"]["PostToolUse"][0]["matcher"],
-        "Read|Write|Edit"
+        "Read|Write|Edit|AskUserQuestion|ExitPlanMode|mcp__memphia__remember"
     );
 
     let config = clients.read("codex/config.toml");

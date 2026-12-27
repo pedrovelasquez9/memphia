@@ -58,7 +58,9 @@ Something missing? See [troubleshooting](docs/GUIDE.md#troubleshooting).
 
 ## Use it every day
 
-Work as usual. There is nothing to ask for. If you did not allow the memory tools in `setup`, your agent asks before using them. Short, direct sentences work best:
+Work as usual. There is nothing to ask for: with each of your messages and answers, the agent saves what you decide, correct or approve for the future, even if you only say “yes” to its proposal. If you did not allow the memory tools in `setup`, it asks before using them.
+
+To keep something as a rule and not as a hint, say it in a short, direct sentence:
 
 - “**Always** validate forms before saving”
 - “**Never** edit the generated files”

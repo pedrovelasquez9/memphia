@@ -11,7 +11,7 @@ Orca puede usar la configuración de usuario de Claude Code y Codex. Ejecuta `me
 
 **Si el chat empezó antes de crear el repositorio.** Desde la versión 1.1.2, Memphia avisa al cliente cuando detecta `git init` en la carpeta abierta. Si el cliente conserva la lista anterior de herramientas, los hooks pueden indicar al agente cómo guardar con la terminal. El comando `memphia` debe estar en el PATH del agente. Si sigue sin aparecer el contexto, abre otro chat en el repositorio.
 
-El agente elige qué conservar durante el trabajo normal. Algunas expresiones como «usaremos» le recuerdan que evalúe las decisiones duraderas aunque también pidas una edición. Solo las instrucciones verificadas en el turno actual pueden convertirse directamente en reglas. La memoria privada de Claude no se transfiere automáticamente. Comprueba las pistas con `memphia memories`, las reglas con `memphia rules` y el trabajo pendiente con `memphia tasks`.
+El agente elige qué conservar durante el trabajo normal. Cada mensaje y cada respuesta le recuerdan que busque decisiones duraderas, aunque también pidas una edición. Solo las instrucciones verificadas en el turno actual pueden convertirse directamente en reglas. La memoria privada de Claude no se transfiere automáticamente. Comprueba las pistas con `memphia memories`, las reglas con `memphia rules` y el trabajo pendiente con `memphia tasks`.
 
 **Carpetas con varios repositorios.** El agente elige el repositorio en cada llamada MCP. Antes del primer cambio puede consultar `recall` con `repository` y una ruta relativa en `path` o un comando simple en `shell`. Citar un archivo con `@` también permite recibir contexto por adelantado. Los hooks de edición llegan después de escribir.
 

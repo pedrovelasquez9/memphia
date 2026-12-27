@@ -122,3 +122,11 @@ impl Lab {
 
 pub const FILE: &str = "src/forms/product.ts";
 pub const BODY: &str = "Solo modificar selected.";
+
+/// What the memory delivers, without the advice that every message carries.
+#[allow(dead_code)]
+pub fn delivered(context: &str) -> String {
+    let lines = context.split('\n');
+    let lines = lines.filter(|line| !line.starts_with("Memphia: if this message "));
+    lines.collect::<Vec<_>>().join("\n")
+}

@@ -11,8 +11,11 @@ fn undo_is_versioned_and_reindexes_without_erasing_history() {
     lab.json(&["record", "--revise", "1", "PostgreSQL"]);
     lab.run(&["review", "--id", "1"], "APROBAR\n", 0);
     let event = json!({"hook_event_name":"UserPromptSubmit","cwd":lab.repo,"session_id":"a","prompt":format!("Edit {FILE}")});
-    let hook =
-        || String::from_utf8(lab.run(&["claude-hook"], &event.to_string(), 0).stdout).unwrap();
+    let hook = || {
+        delivered(
+            &String::from_utf8(lab.run(&["claude-hook"], &event.to_string(), 0).stdout).unwrap(),
+        )
+    };
     assert!(hook().contains("PostgreSQL"));
     lab.run(&["undo", "--id", "1", "--expected-version", "1"], "", 1);
     assert_eq!(
@@ -20,7 +23,7 @@ fn undo_is_versioned_and_reindexes_without_erasing_history() {
         3
     );
     assert!(hook().contains("SQLite"));
-    assert!(hook().is_empty());
+    assert!(!hook().contains("SQLite"));
     assert_eq!(lab.json(&["search", "PostgreSQL"])["items"], json!([]));
     assert_eq!(lab.json(&["search", "SQLite"])["items"][0]["revision"], 3);
     let rows = lab.json(&["history", "--id", "1"]);

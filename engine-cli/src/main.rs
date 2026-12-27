@@ -18,6 +18,7 @@ mod mcp;
 mod memory;
 mod orca;
 mod repo;
+mod review;
 mod revisions;
 mod search;
 mod setup;

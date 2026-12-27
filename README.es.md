@@ -58,7 +58,9 @@ Todas las líneas deberían empezar por ✓. Las que llevan ✗ indican cómo ar
 
 ## Usarla cada día
 
-Trabaja como siempre. No hay que pedirle nada. Si no permitiste las herramientas de memoria en `setup`, tu agente pregunta antes de usarlas. Funcionan mejor las frases cortas y directas:
+Trabaja como siempre. No hay que pedirle nada: con cada mensaje y cada respuesta tuya, el agente guarda lo que decides, corriges o apruebas para el futuro, aunque solo digas «sí» a su propuesta. Si no permitiste las herramientas de memoria en `setup`, pregunta antes de usarlas.
+
+Para que algo quede como regla y no como pista, dilo en una frase corta y directa:
 
 - «**Siempre** valida los formularios antes de guardar»
 - «**Nunca** edites los archivos generados»

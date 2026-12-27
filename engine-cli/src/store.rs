@@ -69,7 +69,7 @@ fn unlinked() -> &'static str {
     )
 }
 const APPLICATION: i64 = 1346585857;
-pub const SCHEMA: i64 = 12;
+pub const SCHEMA: i64 = 13;
 const WAIT: Duration = Duration::from_secs(5);
 
 enum Location {
@@ -99,6 +99,7 @@ fn apply_schema(db: &Connection, version: i64) -> Result<()> {
         (10, include_str!("../migrations/0010.sql")),
         (11, include_str!("../migrations/0011.sql")),
         (12, include_str!("../migrations/0012.sql")),
+        (13, include_str!("../migrations/0013.sql")),
     ] {
         if version < target {
             db.execute_batch(step)?;

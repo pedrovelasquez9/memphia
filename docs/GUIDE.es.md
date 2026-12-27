@@ -23,6 +23,17 @@ Memphia reconoce determinadas instrucciones de proyecto en español e inglés. P
 
 Se reconocen las frases que empiezan por «Siempre», «Nunca», «Hemos decidido», «Preferimos» o «Los componentes nuevos deben», en español e inglés. Un mensaje con comillas, preguntas, rutas o un alcance limitado, como «en este archivo», «por ahora» o «solo», no se activa como regla del proyecto. Escribe la regla en un mensaje aparte.
 
+## Cómo se guardan las decisiones
+
+El agente decide qué merece guardarse y Memphia se lo pide en el momento adecuado:
+
+- **Con cada mensaje tuyo**, en un repositorio o en una carpeta con varios. Cuenta también aprobar una propuesta del agente.
+- **Cuando respondes a una pregunta del agente o apruebas su plan**, en Claude Code.
+- **Antes de cerrar el turno**, si tu mensaje parecía una decisión y no se guardó nada, o tras cuatro mensajes sin guardar. El agente da un paso más para revisarlo.
+- **Después de compactar el chat**, para rescatar del resumen lo que falte.
+
+Estas decisiones quedan como pistas sin verificar. Para saber cuándo avisar, Memphia guarda en tu equipo un contador por chat, sin el texto de tus mensajes. En una carpeta con varios repositorios no se activan reglas directas, porque no está claro a cuál se aplican: abre el repositorio para fijar una.
+
 ## Instalar sin conexión
 
 Descarga `memphia-VERSION.tgz` y `SHA256SUMS` desde las [versiones de GitHub](https://github.com/pedrovelasquez9/memphia/releases). Comprueba la suma SHA-256 y ejecuta este comando en la carpeta de descarga, con la versión real.
@@ -54,7 +65,7 @@ Las tareas automáticas siguen la referencia Git completa de cada rama en su wor
 El agente puede consultar `recall` con `path` o `shell` antes de crear un archivo o lanzar un comando simple. Mencionar `src/forms/product.ts` o `@src/forms/product.ts` en la petición también permite recibir la regla por adelantado. Si la primera señal es el hook de edición, la regla llega después del cambio. Memphia nunca ejecuta el comando consultado. Consulta la [matriz de cobertura](CLI.es.md#entrega-de-reglas).
 
 - Memphia se activa en todos los repositorios Git salvo los que excluyas con `memphia off`. Un repositorio nuevo se registra al guardar algo o cuando un agente edita un archivo. Consultar no crea nada.
-- Puedes abrir los agentes en un repositorio o en una carpeta que contenga varios. En ese caso Memphia entrega la memoria de cada uno cuando el agente trabaja en el primero de sus archivos, y el agente indica el repositorio al guardar. Para identificar las rutas con más precisión, abre un único repositorio y menciona la ruta relativa en la petición. En cualquier otra carpeta Memphia no actúa.
+- Puedes abrir los agentes en un repositorio o en una carpeta que contenga varios. En ese caso el chat empieza con la memoria del último repositorio en el que trabajaste, Memphia entrega la de cada uno de los demás cuando el agente trabaja en el primero de sus archivos, y el agente indica el repositorio al guardar. Para identificar las rutas con más precisión, abre un único repositorio y menciona la ruta relativa en la petición. En cualquier otra carpeta Memphia no actúa.
 - Si mueves o renombras la carpeta, Memphia recupera su memoria. Si hay copias y no está claro cuál es, te pide elegir. También pregunta cuando borras un repositorio y lo clonas de nuevo en la misma carpeta, para que no se pierda su memoria.
 - Los worktrees de un mismo Git comparten recuerdos. Cada uno mantiene sus tareas. Otros clones y otras máquinas quedan separados.
 - Las pistas sin verificar no caducan. Cada repositorio conserva hasta 200 pistas y, cuando se llena, cede el que se guardó hace más tiempo. Un recuerdo que cita código deja de entregarse cuando ese código cambia. El trabajo a medias se conserva 90 días desde su último guardado.

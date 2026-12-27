@@ -15,7 +15,7 @@ fn setup() -> (Lab, Value) {
         lab.db()
             .query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))
             .unwrap(),
-        12
+        13
     );
     fs::create_dir_all(lab.repo.join("src/forms")).unwrap();
     fs::write(lab.repo.join(FILE), "keepSelected();").unwrap();

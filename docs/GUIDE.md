@@ -23,6 +23,17 @@ Memphia recognizes a limited set of English and Spanish project instructions. Fo
 
 Sentences that start with “Always”, “Never”, “We decided”, “We prefer” or “New components must” are recognized, in English and Spanish. A message with quotes, questions, paths or a limited scope such as “in this file”, “for now” or “only” is not activated as a project rule. Write the rule as a message of its own.
 
+## How decisions are saved
+
+The agent judges what is worth keeping, and Memphia asks at the right time:
+
+- **With each of your messages**, in a repository or in a folder with several. Approving a proposal of the agent counts too.
+- **When you answer a question of the agent or approve its plan**, in Claude Code.
+- **Before the turn ends**, if your message looked like a decision and nothing was saved, or after four messages without saving. The agent takes one more step to review them.
+- **After the chat is compacted**, to rescue from the summary what is missing.
+
+These decisions stay as unverified hints. To know when to ask, Memphia keeps a counter for each chat on your computer, without the text of your messages. In a folder with several repositories no direct rule is activated, because it is unclear which one it applies to: open the repository to set one.
+
 ## Install offline
 
 Download `memphia-VERSION.tgz` and `SHA256SUMS` from [GitHub releases](https://github.com/pedrovelasquez9/memphia/releases). Verify the SHA-256 checksum and run this command in the download folder, with the actual version.
@@ -54,7 +65,7 @@ The agent can ask for context before creating a file or running a simple command
 After checking the history, use `memphia undo --id 3 --expected-version 2` with the actual ID and active revision to append a correction. For a private copy of all projects, use `memphia backup PATH` outside the repository. Restore a trusted copy of the same schema with `memphia restore PATH` in a fresh `MEMPHIA_HOME`. Imported hints remain isolated. Deleting a record leaves existing copies intact.
 
 - Memphia is active in every Git repository except those you exclude with `memphia off`. A new repository is registered when something is saved or when an agent edits a file. Reading creates nothing.
-- You can open the agents in a repository or in a folder that contains several. In that case Memphia delivers the memory of each one when the agent works on its first file there, and the agent names the repository when it saves. For reliable path selection, open one repository and name the relative path in the prompt. Memphia does nothing in any other folder.
+- You can open the agents in a repository or in a folder that contains several. In that case the chat starts with the memory of the repository where you last worked, Memphia delivers that of each of the others when the agent works on its first file there, and the agent names the repository when it saves. For reliable path selection, open one repository and name the relative path in the prompt. Memphia does nothing in any other folder.
 - If you move or rename the folder, Memphia finds its memory again. If there are copies and the right one is unclear, it asks you to choose. It also asks when you delete a repository and clone it again in the same folder, so its memory is not lost.
 - Worktrees share project memories and keep separate tasks. Other clones and computers have separate histories.
 - Unverified hints do not expire. Each repository keeps up to 200 hints, and when it is full the one saved longest ago gives way. A memory that cites code stops being delivered when that code changes. Unfinished work is kept for 90 days after its last save.
