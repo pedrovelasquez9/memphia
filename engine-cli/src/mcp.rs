@@ -66,6 +66,7 @@ fn tools() -> [Tool; 7] {
                 "file":text("File it refers to"),
                 "decision":{"type":"boolean","description":"True for anything the user decided or approved, also about code. For facts you found in the code pass evidence instead."},
                 "evidence":list("Lines that prove it, like src/a.ts:42"),
+                "replace":text("ID of a memory held back, like m12, that this text corrects. Needs evidence"),
                 "session":text("Session ID given by the hook, if any"),
                 "turn":text("Turn ID from the same hook. Only with capture"),
                 "capture":text("Short-lived hook reference. Pass exact text, session and turn. No file, dir or evidence")
@@ -184,6 +185,32 @@ impl Tool {
         description
     }
 
+    /// Tells the agent how to repeat a call that was not understood.
+    fn usage(&self) -> String {
+        let names = |wanted: bool| {
+            let keys = self
+                .properties
+                .as_object()
+                .into_iter()
+                .flat_map(|all| all.keys());
+            let chosen: Vec<_> = keys
+                .filter(|name| self.required.contains(&name.as_str()) == wanted)
+                .map(String::as_str)
+                .collect();
+            if chosen.is_empty() {
+                "none".to_owned()
+            } else {
+                chosen.join(", ")
+            }
+        };
+        format!(
+            "Invalid arguments for {}. Required: {}. Optional: {}. Check the types too.",
+            self.name,
+            names(true),
+            names(false)
+        )
+    }
+
     /// Values travel as `--name=value` or after `--`, so none can be read as another option.
     fn command_line(&self, arguments: &Value, client: &str) -> Option<Vec<String>> {
         let empty = serde_json::Map::new();
@@ -266,7 +293,7 @@ fn call(
     client: &str,
     binding: Option<&Binding>,
     workspace: &Workspace,
-) -> std::result::Result<Value, &'static str> {
+) -> std::result::Result<Value, String> {
     let refuse = |text: &str| json!({"content":[{"type":"text","text":text}],"isError":true});
     let mut arguments = parameters["arguments"].clone();
     let mut repository = None;
@@ -284,12 +311,9 @@ fn call(
         .iter()
         .find(|tool| parameters["name"] == tool.name)
         .ok_or("Unknown tool")?;
-    if tool.name == "remember" && arguments.get("replace").is_some() {
-        return Ok(refuse("A person must replace rules in the terminal"));
-    }
     let mut line = tool
         .command_line(&arguments, client)
-        .ok_or("Invalid arguments")?;
+        .ok_or_else(|| tool.usage())?;
     if binding.is_some() && tool.name == "checkpoint" {
         line.push(format!("--client={client}"));
     }
@@ -431,7 +455,7 @@ impl Session<'_> {
                 &self.workspace,
             ) {
                 Ok(result) => result,
-                Err(reason) => return Some(failure(id, INVALID_PARAMETERS, reason)),
+                Err(reason) => return Some(failure(id, INVALID_PARAMETERS, &reason)),
             },
             Some(_) => return Some(failure(id, UNKNOWN_METHOD, "Method not available")),
             None if message.get("result").is_some() || message.get("error").is_some() => {

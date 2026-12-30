@@ -29,10 +29,10 @@ The agent judges what is worth keeping, and Memphia asks at the right time:
 
 - **With each of your messages**, in a repository or in a folder with several. Approving a proposal of the agent counts too.
 - **When you answer a question of the agent or approve its plan**, in Claude Code.
-- **Before the turn ends**, if your message looked like a decision and nothing was saved, or after four messages without saving. The agent takes one more step to review them.
+- **Before the turn ends**, if your message looked like a decision and nothing was saved. The agent takes one more step to review it. Automatic notices of the client do not count as your messages.
 - **After the chat is compacted**, to rescue from the summary what is missing.
 
-These decisions stay as unverified hints. To know when to ask, Memphia keeps a counter for each chat on your computer, without the text of your messages. In a folder with several repositories no direct rule is activated, because it is unclear which one it applies to: open the repository to set one.
+These decisions stay as unverified hints. To know when to ask, Memphia keeps a mark for each chat on your computer, without the text of your messages. In a folder with several repositories no direct rule is activated, because it is unclear which one it applies to: open the repository to set one.
 
 ## Install offline
 
@@ -68,7 +68,7 @@ After checking the history, use `memphia undo --id 3 --expected-version 2` with 
 - You can open the agents in a repository or in a folder that contains several. In that case the chat starts with the memory of the repository where you last worked, Memphia delivers that of each of the others when the agent works on its first file there, and the agent names the repository when it saves. For reliable path selection, open one repository and name the relative path in the prompt. Memphia does nothing in any other folder.
 - If you move or rename the folder, Memphia finds its memory again. If there are copies and the right one is unclear, it asks you to choose. It also asks when you delete a repository and clone it again in the same folder, so its memory is not lost.
 - Worktrees share project memories and keep separate tasks. Other clones and computers have separate histories.
-- Unverified hints do not expire. Each repository keeps up to 200 hints, and when it is full the one saved longest ago gives way. A memory that cites code stops being delivered when that code changes. Unfinished work is kept for 90 days after its last save.
+- Unverified hints do not expire. Each repository keeps up to 200 hints, and when it is full the one saved longest ago gives way. A memory that cites code stops being delivered when that code changes. When a session starts, Memphia names the ones it holds back, so that the agent checks them and renews or corrects them. Unfinished work is kept for 90 days after its last save. After 7 days without changes, the agent asks you whether it is finished.
 - A session starts with the most recent memories that fit and a short list of others, which the agent can search. Memories are unverified hints. Only a person can approve a proposal. Pending proposals stay inactive. The agent must call `remember` and `checkpoint` to save decisions and progress.
 - Data lives in `~/.memphia/memphia.db`. Set `MEMPHIA_HOME` to an absolute directory outside the repository to change it, and define it too in the terminals where you run `memphia`. If the name of your user folder has `$` or `%`, set `MEMPHIA_HOME` and use `setup --install`, which keeps the program there too. If your home folder is itself a Git repository, Memphia does nothing in it. Retrieved text can reach the model provider. Keep secrets out.
 - `setup` adds its entries to the user-level files of Claude Code and Codex and leaves the rest alone. It first keeps a copy in `client-backups`, inside the data folder.

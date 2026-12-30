@@ -21,15 +21,16 @@ use std::{
     io::{self, Read, Write},
     path::{Path, PathBuf},
     sync::{
-        OnceLock,
+        Mutex, PoisonError,
         atomic::{AtomicBool, Ordering},
     },
     time::{Duration, Instant},
 };
 
-const LIMIT: Duration = Duration::from_millis(1500);
+/// The client waits three seconds, and starting the program can take part of them.
+const LIMIT: Duration = Duration::from_millis(2000);
 const TASK_LIMIT: Duration = Duration::from_millis(700);
-const REMINDER: &str = "Memphia · You edited files. Automatically save new lasting user choices (stack, conventions, workflow, corrections) with the memphia tool remember, even from mixed requests. Skip opt-outs, secrets, quotes and temporary orders. Use checkpoint for unfinished work. If nothing is new, finish silently.";
+const REMINDER: &str = "Memphia · You edited files. Automatically save new lasting user choices (stack, conventions, workflow, corrections) with the memphia tool remember, even from mixed requests. Skip opt-outs, secrets, quotes and temporary orders. Use checkpoint for unfinished work. If nothing is new, say so in one short sentence and do not repeat your answer.";
 const DATABASE_LIMIT: Duration = Duration::from_millis(150);
 /// Marks that a session got the general memory of a repository after its start: it was opened
 /// elsewhere, or its start delivered nothing.
@@ -38,7 +39,7 @@ const MAX_INPUT: u64 = 1024 * 1024;
 /// The client reads one answer for each event.
 static EMITTED: AtomicBool = AtomicBool::new(false);
 /// Answer for an event whose memory cannot be read, or not in time.
-static FALLBACK: OnceLock<String> = OnceLock::new();
+static FALLBACK: Mutex<Option<String>> = Mutex::new(None);
 
 #[derive(Deserialize)]
 struct Event {
@@ -83,11 +84,13 @@ impl Event {
     fn may_remind(&self) -> bool {
         !self.stop_hook_active && self.agent_id.is_none()
     }
-    /// A message of the person, not one written for a subagent.
+    /// A message of the person, not one written for a subagent or by the client about its tasks.
     fn message(&self) -> Option<&str> {
-        self.prompt
-            .as_deref()
-            .filter(|_| self.hook_event_name == "UserPromptSubmit" && self.agent_id.is_none())
+        self.prompt.as_deref().filter(|prompt| {
+            self.hook_event_name == "UserPromptSubmit"
+                && self.agent_id.is_none()
+                && !prompt.trim_start().starts_with("<task-notification>")
+        })
     }
     fn answers_question(&self) -> bool {
         matches!(
@@ -372,8 +375,16 @@ fn due(repo: &Repo, event: &Event) -> Result<bool> {
 }
 
 fn fall_back(event: &Event, text: &str) {
-    let text = envelope(&event.hook_event_name, &[text.to_owned()]);
-    FALLBACK.get_or_init(|| text);
+    set_fallback(Some(envelope(&event.hook_event_name, &[text.to_owned()])));
+}
+/// Returns the previous one.
+fn set_fallback(text: Option<String>) -> Option<String> {
+    let mut fallback = FALLBACK.lock().unwrap_or_else(PoisonError::into_inner);
+    std::mem::replace(&mut *fallback, text)
+}
+fn fallback() -> Option<String> {
+    let fallback = FALLBACK.lock().unwrap_or_else(PoisonError::into_inner);
+    fallback.clone()
 }
 
 /// Asks for one more step before the turn ends.
@@ -576,10 +587,10 @@ fn process(start: Instant) -> Result<()> {
         (None, Some(repo)) => work_in(repo, &event, start, advice),
         (None, None) => Ok(()),
     };
-    if let Some(text) = FALLBACK.get()
-        && !EMITTED.load(Ordering::Relaxed)
+    if !EMITTED.load(Ordering::Relaxed)
+        && let Some(text) = fallback()
     {
-        emit(start, text)?;
+        emit(start, &text)?;
     }
     if outcome.is_ok() && event.hook_event_name == "Stop" && event.may_remind() {
         outcome = review_messages(&event, start, several);
@@ -883,6 +894,40 @@ fn deliver(
         !known.contains(&m.id) && m.relevant(focus)
     });
 
+    let room = if event.starts_session() {
+        Room::START
+    } else {
+        Room::EVENT
+    };
+    let name = &event.hook_event_name;
+    // Reading the task starts Git several times. If that takes too long, the rest still arrives.
+    // Nothing is recorded then, so the next event delivers it again.
+    let mut earlier = None;
+    if event.starts_context() {
+        let memories: Vec<Memory> = stored.iter().map(|entry| entry.memory.clone()).collect();
+        let delta = incremental(rules.clone(), target, BTreeMap::new());
+        let hints = Hints {
+            room,
+            task: String::new(),
+            memories: &memories,
+            focus,
+            delivered: &BTreeSet::new(),
+        };
+        let notice = hints.notice();
+        let (sections, _) = compose(&decide(&delta, target, "")?, hints, notice, |sections| {
+            fits(room, name, &around.wrap(sections))
+        });
+        if !sections.is_empty() {
+            earlier = Some(set_fallback(Some(envelope(name, &around.wrap(&sections)))));
+        }
+    }
+    // What changed meanwhile must not be delivered.
+    let discard = || {
+        if let Some(previous) = earlier.clone() {
+            set_fallback(previous);
+        }
+    };
+
     let mut task = String::new();
     if event.starts_context() || first {
         match tasks::session_summary(repo, &db, start + TASK_LIMIT) {
@@ -903,10 +948,12 @@ fn deliver(
             .collect::<BTreeMap<_, _>>()
     };
     if snapshot(&rules) != snapshot(&current) {
+        discard();
         return Err("changed".into());
     }
     let latest = memory::load(&tx, db.project)?;
     if !memory::same_snapshot(&stored, &latest) {
+        discard();
         return Err("changed".into());
     }
     let memories: Vec<Memory> = stored.into_iter().map(|entry| entry.memory).collect();
@@ -924,17 +971,11 @@ fn deliver(
                 .any(|s| !matches!(s, memphia_core::Scope::Project))
         });
     let delta = incremental(rules, target, last);
-    let name = &event.hook_event_name;
     let delivered = delivered_memories(&tx, db.project, tree, event, &agent)?;
     // Another file of the same repository may have arrived at the same time.
     if first && !entering(&tx)? {
         return Ok(());
     }
-    let room = if event.starts_session() {
-        Room::START
-    } else {
-        Room::EVENT
-    };
     let hints = Hints {
         room,
         task,
@@ -993,8 +1034,8 @@ pub fn hook() {
             std::thread::sleep(LIMIT);
             // The lock waits for an answer that is being written.
             let mut stdout = io::stdout().lock();
-            if let Some(text) = FALLBACK.get()
-                && !EMITTED.load(Ordering::Relaxed)
+            if !EMITTED.load(Ordering::Relaxed)
+                && let Some(text) = fallback()
             {
                 let _ = writeln!(stdout, "{text}").and_then(|()| stdout.flush());
             }

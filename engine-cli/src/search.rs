@@ -1,4 +1,4 @@
-//! Explicit text search over approved rules and current memories. It never widens what is delivered.
+//! Explicit text search over approved rules and memories, with their validity. It never widens what is delivered.
 use crate::{
     Result, display,
     evidence::{self, FragmentReader},
@@ -105,7 +105,6 @@ fn memories(repo: &Repo, db: &Store, expression: &str) -> Result<Vec<Match>> {
         .iter()
         .filter_map(|id| stored.iter().find(|entry| entry.memory.id == *id))
         .map(|entry| &entry.memory)
-        .filter(|memory| !matches!(memory.validity, Validity::NeedsReview(_)))
         .map(|memory| {
             let validity = memory.validity.name();
             Match {

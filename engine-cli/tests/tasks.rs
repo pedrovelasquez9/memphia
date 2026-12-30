@@ -365,7 +365,7 @@ fn unreadable_and_binary_files() {
     fs::write(&file, [0xff, 0, 1]).unwrap();
     save(&lab, &[]);
     assert_eq!(lab.json(RESUME)["path_changes"], json!({}));
-    fs::write(&file, vec![0; 256 * 1024 + 1]).unwrap();
+    fs::write(&file, vec![0; 1024 * 1024 + 1]).unwrap();
     assert_eq!(lab.json(RESUME)["path_changes"][FILE], "file_too_large");
     assert_eq!(lab.json(RESUME)["version"], 1);
 }

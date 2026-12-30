@@ -723,6 +723,12 @@ fn speaks_the_protocol() {
             -32602
         );
     }
+    let wrong = server.request(
+        "tools/call",
+        json!({"name":"search","arguments":{"query":"a"}}),
+    );
+    let reason = wrong["error"]["message"].as_str().unwrap();
+    assert!(reason.contains("Required: text."), "{reason}");
     server.send("{broken");
     assert_eq!(server.receive()["error"]["code"], -32700);
 }

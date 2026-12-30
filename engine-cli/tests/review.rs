@@ -143,16 +143,27 @@ fn an_unsaved_decision_is_reviewed_once_before_finishing() {
 }
 
 #[test]
-fn messages_without_a_clear_signal_are_reviewed_every_few() {
+fn messages_without_a_clear_signal_do_not_cost_another_turn() {
     let lab = Lab::new();
     let folder = several(&lab);
     let chat = chat(&lab, &folder, "s");
-    for _ in 0..2 {
-        for _ in 0..3 {
-            chat.says("sigue");
-            assert!(chat.stops().is_empty());
-        }
-        chat.says("sigue");
+    for _ in 0..6 {
+        assert!(chat.says("sigue").contains(ADVICE));
+        assert!(chat.stops().is_empty());
+    }
+}
+
+#[test]
+fn notices_of_the_client_are_not_messages_of_the_person() {
+    let lab = Lab::new();
+    let folder = several(&lab);
+    for (folder, session) in [(&folder.join("web"), "one"), (&folder, "many")] {
+        let chat = chat(&lab, folder, session);
+        let notice = "<task-notification>\nYou must always decide\n</task-notification>";
+        assert!(!chat.says(notice).contains(ADVICE));
+        assert!(chat.stops().is_empty());
+        assert!(chat.says("hazlo siempre").contains(ADVICE));
+        chat.says(notice);
         assert!(chat.stops().contains(REVIEW));
     }
 }
@@ -285,4 +296,73 @@ fn advice_arrives_when_the_memory_cannot_be_read() {
         let shown: Value = serde_json::from_slice(&output.stdout).unwrap();
         assert!(shown.to_string().contains(expected), "{shown}");
     }
+}
+
+#[test]
+fn a_start_that_cannot_finish_still_brings_the_memories() {
+    let lab = Lab::new();
+    lab.json(&["remember", "Las pruebas usan pnpm"]);
+    let db = lab.db();
+    db.execute_batch("BEGIN IMMEDIATE").unwrap();
+    let event = json!({"hook_event_name":"SessionStart","session_id":"s","cwd":lab.repo,"source":"startup"});
+    let output = lab.run(&["claude-hook"], &event.to_string(), 0);
+    let shown = String::from_utf8(output.stdout).unwrap();
+    assert!(shown.contains("Las pruebas usan pnpm"), "{shown}");
+    assert!(!output.stderr.is_empty());
+    db.execute_batch("ROLLBACK").unwrap();
+    let next = chat(&lab, &lab.repo, "s").says("sigue");
+    assert!(next.contains("Las pruebas usan pnpm"), "{next}");
+}
+
+#[test]
+fn a_memory_with_old_evidence_is_named_until_it_is_renewed_or_corrected() {
+    let lab = Lab::new();
+    let file = lab.repo.join("a.ts");
+    fs::write(&file, "const color = 'ocre'\nconst size = 10\n").unwrap();
+    let chat = chat(&lab, &lab.repo, "s");
+    for (body, line) in [
+        ("El color es ocre", "a.ts:1"),
+        ("El ancho es fijo", "a.ts:2"),
+    ] {
+        assert!(chat.saves(json!({"text":body,"evidence":[line]})));
+    }
+    let start = || chat.event("SessionStart", json!({"source":"startup"}));
+    assert!(!start().contains("held back"));
+    let replace =
+        |evidence| json!({"text":"El color es azul","evidence":[evidence],"replace":"m1"});
+    assert!(!chat.saves(replace("a.ts:1")));
+
+    fs::write(&file, "const color = 'azul'\nconst size = 20\n").unwrap();
+    let shown = start();
+    assert!(
+        shown.contains("changed: 2.") && shown.contains("- m1 El color"),
+        "{shown}"
+    );
+    assert!(!chat.saves(json!({"text":"El color es azul","decision":true,"replace":"m1"})));
+    assert!(chat.saves(replace("a.ts:1")));
+    assert!(chat.saves(json!({"text":"El ancho es fijo","evidence":["a.ts:2"]})));
+    let shown = start();
+    assert!(
+        !shown.contains("held back") && !shown.contains("ocre"),
+        "{shown}"
+    );
+    assert!(shown.contains("El color es azul") && shown.contains("El ancho es fijo"));
+}
+
+#[test]
+fn tasks_without_changes_ask_whether_they_are_finished() {
+    let lab = Lab::new();
+    for task in ["old", "new"] {
+        lab.json(&["checkpoint", "--task", task, "--objective", "Probar"]);
+    }
+    let chat = chat(&lab, &lab.repo, "s");
+    let start = || chat.event("SessionStart", json!({"source":"startup"}));
+    assert!(!start().contains("No changes in"));
+    lab.db()
+        .execute(
+            "UPDATE work_state SET updated_at=updated_at-8*86400 WHERE task='old'",
+            [],
+        )
+        .unwrap();
+    assert!(start().contains("No changes in 7 days: old."));
 }

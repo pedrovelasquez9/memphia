@@ -201,7 +201,7 @@ fn observations_and_revisions() {
     let file = lab.repo.join("b");
     fs::write(&file, [0xff]).unwrap();
     assert_eq!(failure(), "invalid_utf8");
-    fs::write(&file, vec![b'a'; 256 * 1024 + 1]).unwrap();
+    fs::write(&file, vec![b'a'; 1024 * 1024 + 1]).unwrap();
     assert_eq!(failure(), "file_too_large");
     fs::write(&file, "otra").unwrap();
     assert_eq!(check(&lab)[0]["validity"], "current");
@@ -318,7 +318,7 @@ fn from_v2() {
 }
 
 #[test]
-fn procedure_and_read_limit() {
+fn procedures_that_cite_many_files_stay_current() {
     let lab = Lab::new();
     lab.json(&["init"]);
     for group in 0..5 {
@@ -341,10 +341,10 @@ fn procedure_and_read_limit() {
     }
     let items = check(&lab);
     assert_eq!(items[3]["validity"], "current");
-    assert_eq!(items[4]["failures"][0][1], "read_limit");
+    assert_eq!(items[4]["validity"], "current");
     let result = lab.json(&["resolve", "--shell", "pnpm test"]);
     assert_eq!(result["items"][0]["kind"], "procedure");
-    assert_eq!(result["items"][4]["issue"], "read_limit");
+    assert_eq!(result["items"][4]["validity"], "current");
     lab.run(
         &[
             "record",

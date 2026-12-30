@@ -9,7 +9,7 @@ use crate::{
 use clap::Args;
 use memphia_core::{
     Scope, Validity,
-    memory::{Memory, Selection},
+    memory::{Focus, Memory, Selection},
     validate,
 };
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
@@ -22,6 +22,7 @@ const MAX_SIBLINGS: usize = 5;
 const MIN_CITED_CHARACTERS: usize = 6;
 pub const SECTION_BYTES: usize = 600;
 const TITLE_BYTES: usize = 70;
+const MAX_HELD_BACK: usize = 3;
 
 pub fn memory_id(text: &str) -> std::result::Result<i64, String> {
     text.strip_prefix('m')
@@ -214,6 +215,31 @@ pub fn section(selection: &Selection) -> String {
             "Memories or withdrawals left out: {unnamed}.",
             "Recuerdos o retiradas omitidos: {unnamed}."
         ));
+    }
+    lines.join("\n")
+}
+
+/// Names the memories whose evidence changed, so that they do not disappear unnoticed.
+pub fn held_back(memories: &[Memory], focus: Focus) -> String {
+    if matches!(focus, Focus::Paths(_)) {
+        return String::new();
+    }
+    let doubtful: Vec<_> = memories
+        .iter()
+        .filter(|memory| {
+            memory.relevant(focus) && matches!(memory.validity, Validity::NeedsReview(_))
+        })
+        .collect();
+    if doubtful.is_empty() {
+        return String::new();
+    }
+    let mut lines = vec![text!(
+        "Memphia · Memories held back because the code they cite changed: {}. When you work on one of these topics, read it with search and check the code. If it is still true, save the same text with remember and new evidence. If not, save the corrected text with evidence and replace.",
+        "Memphia · Recuerdos retenidos porque cambió el código que citan: {}. Al trabajar en uno de estos temas, léelo con search y comprueba el código. Si sigue siendo cierto, guarda el mismo texto con remember y evidencia nueva. Si no, guarda el texto corregido con evidencia y replace.",
+        doubtful.len()
+    )];
+    for memory in doubtful.iter().take(MAX_HELD_BACK) {
+        lines.push(format!("- m{} {}", memory.id, title(&memory.body)));
     }
     lines.join("\n")
 }
@@ -464,6 +490,20 @@ pub fn remember(repo: &Repo, db: &mut Store, args: Remember, json: bool) -> Resu
         return Err("memory_too_long".into());
     }
     let project = db.project;
+    if from_agent && let Some(id) = new.replaces {
+        let mut stored = load(&db.db, project)?;
+        observe(&mut FragmentReader::new(repo), &mut stored, |m| m.id == id);
+        let doubtful = stored.iter().any(|entry| {
+            entry.memory.id == id && matches!(entry.memory.validity, Validity::NeedsReview(_))
+        });
+        if !doubtful || new.fragments.is_empty() {
+            return Err(say!(
+                "Only a memory whose evidence changed can be replaced, and with new evidence. A person can delete the others with memphia memories --delete",
+                "Solo se puede reemplazar un recuerdo cuya evidencia cambió, y con evidencia nueva. Una persona puede borrar los demás con memphia memories --delete"
+            )
+            .into());
+        }
+    }
     let hint = crate::capture::hint_digest(repo, &new.body)?;
     let transaction = db
         .db

@@ -36,7 +36,7 @@ fn count(lab: &Lab, table: &str) -> i64 {
 }
 
 #[test]
-fn finds_approved_rules_and_current_memories() {
+fn finds_approved_rules_and_memories_with_their_validity() {
     let lab = setup();
     lab.add("Solo modificar la selección del formulario.");
     lab.json(&[
@@ -72,7 +72,8 @@ fn finds_approved_rules_and_current_memories() {
     assert!(shown.contains("#1 [must · src/forms") && shown.contains("m1 [src/forms/product.ts"));
 
     fs::write(lab.repo.join(FILE), "changed\n").unwrap();
-    assert_eq!(bodies(&lab, "formulario").len(), 1);
+    let doubtful = &lab.json(&["search", "keepSelected"])["items"][0];
+    assert_eq!(doubtful["validity"], "needs_review");
     lab.json(&["memories", "--delete", "m2"]);
     assert!(bodies(&lab, "migraciones").is_empty());
 }

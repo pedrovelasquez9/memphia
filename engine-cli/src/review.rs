@@ -1,11 +1,9 @@
 //! A decision can appear in any message or answer. The agent judges the meaning. This only asks
-//! at the right time and counts, per chat, what has not been reviewed. No text is stored.
+//! at the right time and notes, per chat, what has not been reviewed. No text is stored.
 use crate::{Result, repo::Repo};
 use rusqlite::{Connection, params};
 use std::path::Path;
 
-/// Without a clear signal, the agent reviews once every this many messages.
-const PROMPTS: i64 = 4;
 /// Same as the time a turn reference is valid.
 const MUTED_SECONDS: i64 = 300;
 
@@ -13,7 +11,7 @@ const NUDGE: &str = "Memphia: if this message decides, corrects, prefers or appr
 const NO_TOOL: &str = " If the MCP tool is absent, use the local CLI memphia remember --decision with one safely quoted summary. Never copy raw prompts.";
 pub const ANSWERED: &str = "Memphia: the user has just answered. If the answer decides something lasting, save it now with remember (decision=true) as one full sentence: the matter, the choice and why. Skip temporary orders and secrets. Do not mention it.";
 pub const COMPACTED: &str = "Memphia: this chat was compacted. Before going on, compare its summary with the saved memory. Save with remember each lasting decision, correction or preference of the user that is missing, and use checkpoint for unfinished work. Skip temporary orders, secrets, quotes and opt-outs.";
-pub const PENDING: &str = "Memphia · Before you finish, review what the user said and answered since the last save. Save with remember (decision=true) each lasting choice, correction, preference or approval that is missing, as one full sentence with its reason. For lasting facts found in the code pass evidence. Use checkpoint for unfinished work. Skip temporary orders, secrets, quotes and opt-outs. If nothing is new, end without adding text.";
+pub const PENDING: &str = "Memphia · Before you finish, review what the user said and answered since the last save. Save with remember (decision=true) each lasting choice, correction, preference or approval that is missing, as one full sentence with its reason. For lasting facts found in the code pass evidence. Use checkpoint for unfinished work. Skip temporary orders, secrets, quotes and opt-outs. If nothing is new, say so in one short sentence and do not repeat your answer.";
 pub const SEVERAL: &str = " Say where in repository.";
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -145,7 +143,7 @@ pub fn advice(signal: Signal, several: bool, session: Option<&str>) -> Option<St
     Some(text)
 }
 
-/// Counts a message. `folder` is where a request not to save applies.
+/// Notes whether a message may hold a decision. `folder` is where a request not to save applies.
 pub fn observe(db: &Connection, session: &str, signal: Signal, folder: &Path) -> Result<()> {
     db.execute(
         "DELETE FROM hook_review WHERE touched<unixepoch()-1209600",
@@ -155,15 +153,9 @@ pub fn observe(db: &Connection, session: &str, signal: Signal, folder: &Path) ->
         .then(|| folder.to_str().ok_or("folder"))
         .transpose()?;
     db.execute(
-        "INSERT INTO hook_review(session,prompts,decided,muted) VALUES(?1,?2,?3,?4)
- ON CONFLICT(session) DO UPDATE SET prompts=prompts+?2,decided=max(decided,?3),muted=?4,
- touched=unixepoch()",
-        params![
-            session,
-            i64::from(muted.is_none()),
-            signal == Signal::Decision,
-            muted
-        ],
+        "INSERT INTO hook_review(session,decided,muted) VALUES(?1,?2,?3)
+ ON CONFLICT(session) DO UPDATE SET decided=max(decided,?2),muted=?3,touched=unixepoch()",
+        params![session, signal == Signal::Decision, muted],
     )?;
     Ok(())
 }
@@ -180,18 +172,18 @@ pub fn answered(db: &Connection, session: &str) -> Result<bool> {
 
 pub fn saved(db: &Connection, session: &str) -> Result<()> {
     db.execute(
-        "UPDATE hook_review SET prompts=0,decided=0 WHERE session=?",
+        "UPDATE hook_review SET decided=0 WHERE session=?",
         [session],
     )?;
     Ok(())
 }
 
-/// Whether the chat has something to review. Asking starts the count again.
+/// Whether the chat has something to review. It asks once. Every message already carries advice, so
+/// a chat without signals does not spend another turn.
 pub fn due(db: &Connection, session: &str) -> Result<bool> {
     Ok(db.execute(
-        "UPDATE hook_review SET prompts=0,decided=0
- WHERE session=? AND muted IS NULL AND (decided=1 OR prompts>=?)",
-        params![session, PROMPTS],
+        "UPDATE hook_review SET decided=0 WHERE session=? AND muted IS NULL AND decided=1",
+        [session],
     )? > 0)
 }
 

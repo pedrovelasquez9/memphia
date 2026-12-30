@@ -152,6 +152,15 @@ pub fn compose<'a>(
     if !selection.is_empty() {
         sections.push(memory::section(&selection));
     }
+    if room.listed > 0 {
+        let held = memory::held_back(hints.memories, hints.focus);
+        if !held.is_empty() {
+            sections.push(held);
+            if !fits(&sections) {
+                sections.pop();
+            }
+        }
+    }
     (sections, selection)
 }
 

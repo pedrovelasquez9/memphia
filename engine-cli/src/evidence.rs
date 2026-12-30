@@ -7,8 +7,9 @@ use std::{
     path::PathBuf,
 };
 
-const MAX_FILES: usize = 32;
-const MAX_SIZE: u64 = 256 * 1024;
+/// A note cites up to eight files, so a low limit held back notes that were still true.
+const MAX_FILES: usize = 256;
+const MAX_SIZE: u64 = 1024 * 1024;
 type Observation<T> = std::result::Result<T, Issue>;
 pub type Failures = BTreeMap<i64, Vec<(String, &'static str)>>;
 
@@ -157,4 +158,29 @@ pub fn observe(
         rule.validity = Validity::assess(results);
     }
     Ok((rules, failures))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_a_limited_number_of_files() {
+        let folder = tempfile::tempdir().unwrap();
+        let root = folder.path().to_owned();
+        let mut reader = FragmentReader::new(&Repo {
+            root: root.clone(),
+            common: root.clone(),
+            tree: root.clone(),
+        });
+        for index in 0..=MAX_FILES {
+            std::fs::write(root.join(index.to_string()), "present").unwrap();
+            let expected = if index < MAX_FILES {
+                Ok(())
+            } else {
+                Err(Issue::ReadLimit)
+            };
+            assert_eq!(reader.check(&index.to_string(), "present"), expected);
+        }
+    }
 }

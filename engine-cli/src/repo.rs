@@ -214,6 +214,14 @@ impl Repo {
     }
 
     pub fn branch_ref(&self) -> Result<Option<String>> {
+        // Starting Git is slow on Windows. A repository that keeps its references elsewhere writes
+        // a placeholder with a component that Git does not allow in names.
+        if let Ok(Some(head)) = crate::files::read(&self.tree.join("HEAD"))
+            && let Some(name) = head.trim_end().strip_prefix("ref: refs/heads/")
+            && !name.starts_with('.')
+        {
+            return Ok(Some(format!("refs/heads/{name}")));
+        }
         let output = git(&self.root)
             .args(["symbolic-ref", "-q", "HEAD"])
             .output()?;

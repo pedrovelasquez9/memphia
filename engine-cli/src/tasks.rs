@@ -25,6 +25,7 @@ const DEFAULT_DAYS: i64 = 90;
 const MAX_INPUT: u64 = 64 * 1024;
 const SUMMARY_BYTES: usize = 700;
 const SUMMARY_TASKS: usize = 4;
+const STALE_DAYS: i64 = 7;
 type Fingerprints = BTreeMap<String, Option<String>>;
 
 fn task_id(s: &str) -> std::result::Result<String, String> {
@@ -538,12 +539,26 @@ fn drift(repo: &Repo, state: &State, deadline: Option<Instant>) -> Result<Drift>
     let root = Dir::open_ambient_dir(&repo.root, ambient_authority())?;
     let mut changes = BTreeMap::new();
     let mut unchecked = 0;
-    for (path, saved) in &state.fingerprints {
-        if deadline.is_some_and(|limit| Instant::now() >= limit) {
+    // Each file starts Git once, so they are read at the same time.
+    let observations: Vec<_> = std::thread::scope(|scope| {
+        let running: Vec<_> = state
+            .fingerprints
+            .keys()
+            .map(|path| {
+                let late = deadline.is_some_and(|limit| Instant::now() >= limit);
+                (!late).then(|| scope.spawn(|| fingerprint(repo, &root, path)))
+            })
+            .collect();
+        running
+            .into_iter()
+            .map(|check| check.map(|check| check.join().unwrap_or(Err(Issue::ReadError))))
+            .collect()
+    });
+    for ((path, saved), observed) in state.fingerprints.iter().zip(observations) {
+        let Some(observed) = observed else {
             unchecked += 1;
             continue;
-        }
-        let observed = fingerprint(repo, &root, path);
+        };
         if let Some(change) = task::compare(
             saved.as_deref(),
             observed
@@ -554,7 +569,8 @@ fn drift(repo: &Repo, state: &State, deadline: Option<Instant>) -> Result<Drift>
             changes.insert(path.clone(), change.name());
         }
     }
-    if !state.notes.paths.is_empty() && commit(repo)? != current {
+    // A summary with a deadline is only a hint, and asking Git again takes too long.
+    if deadline.is_none() && !state.notes.paths.is_empty() && commit(repo)? != current {
         return Err(say!(
             "The commit changed during the check. Run resume again",
             "El commit cambió durante la comprobación. Repite resume"
@@ -645,16 +661,20 @@ pub fn session_summary(repo: &Repo, db: &Store, deadline: Instant) -> Result<Str
     )?;
     let branch = if has_branch { repo.branch_ref()? } else { None };
     let mut statement = db.db.prepare(
-        "SELECT task,branch_ref IS NOT NULL FROM work_state WHERE project_id=? AND tree=? AND progress IS NOT NULL
+        "SELECT task,branch_ref IS NOT NULL,updated_at<unixepoch()-?*86400 FROM work_state WHERE project_id=? AND tree=? AND progress IS NOT NULL
  AND (branch_ref IS NULL OR branch_ref=?) AND expires_at>unixepoch()
  ORDER BY branch_ref IS NOT NULL DESC,updated_at DESC,task",
     )?;
     let tasks = statement
-        .query_map(params![db.project, tree, branch], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, bool>(1)?))
+        .query_map(params![STALE_DAYS, db.project, tree, branch], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, bool>(1)?,
+                row.get::<_, bool>(2)?,
+            ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    let Some((task, branch)) = tasks.first() else {
+    let Some((task, branch, _)) = tasks.first() else {
         return Ok(String::new());
     };
     let mut parts = vec![];
@@ -672,9 +692,21 @@ pub fn session_summary(repo: &Repo, db: &Store, deadline: Instant) -> Result<Str
             tasks
                 .iter()
                 .take(SUMMARY_TASKS)
-                .map(|(id, _)| id.as_str())
+                .map(|(id, ..)| id.as_str())
                 .collect::<Vec<_>>()
                 .join(", ")
+        ));
+    }
+    let stale: Vec<_> = tasks
+        .iter()
+        .filter(|(.., stale)| *stale)
+        .take(SUMMARY_TASKS)
+        .map(|(id, ..)| id.as_str())
+        .collect();
+    if !stale.is_empty() {
+        parts.push(format!(
+            "Memphia · No changes in {STALE_DAYS} days: {}. Ask the user once whether they are finished. If so, close each with resume and then checkpoint with done.",
+            stale.join(", ")
         ));
     }
     Ok(parts.join("\n"))
