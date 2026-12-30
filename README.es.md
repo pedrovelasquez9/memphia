@@ -20,12 +20,12 @@ Cada chat nuevo empieza sin saber lo que ya decidiste. Memphia recuerda las regl
 
 ## Instalar
 
-**Instala la [1.3.1 desde GitHub](https://github.com/pedrovelasquez9/memphia/releases/tag/v1.3.1).** El comando `npx memphia setup` todavía instala la 1.1.1. La publicación en npm está en pausa mientras se revisa el [aviso sobre la 1.1.0-rc.6 y la 1.1.0](https://github.com/advisories/GHSA-xrw5-49f6-cpqq).
+**Instala la [1.4.0 desde GitHub](https://github.com/pedrovelasquez9/memphia/releases/tag/v1.4.0).** El comando `npx memphia setup` todavía instala la 1.1.1. La publicación en npm está en pausa mientras se revisa el [aviso sobre la 1.1.0-rc.6 y la 1.1.0](https://github.com/advisories/GHSA-xrw5-49f6-cpqq).
 
 Necesitas [Git](https://git-scm.com), [Node.js](https://nodejs.org) 18 o posterior y Claude Code o Codex. Ejecuta este comando una vez por equipo para instalar o actualizar.
 
 ```sh
-npx --package=https://github.com/pedrovelasquez9/memphia/releases/download/v1.3.1/memphia-1.3.1.tgz memphia setup --install
+npx --package=https://github.com/pedrovelasquez9/memphia/releases/download/v1.4.0/memphia-1.4.0.tgz memphia setup --install
 ```
 
 `setup` muestra lo que ha encontrado y lo que va a añadir. Pregunta si conecta tus agentes y, aparte, si pueden usar las herramientas de memoria sin preguntar. `--install` guarda una copia del programa en `~/.memphia/bin`. En Windows, añade esa carpeta al PATH si `setup` te lo indica.
